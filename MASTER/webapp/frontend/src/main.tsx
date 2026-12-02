@@ -3,16 +3,8 @@ import { createRoot } from "react-dom/client";
 import ExcelJS from "exceljs";
 import * as pdfjsLib from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { Images, ImageDown, FolderTree, Presentation, LayoutDashboard, Upload, Download, CheckCircle2, AlertCircle, Menu, X, Sparkles, FileSpreadsheet, Settings, FileText, Trash2, AlertTriangle, LoaderCircle, Files, FolderSync, HelpCircle, BookOpen, RefreshCw, ShieldCheck, Building2, LogOut, HardDrive, Wifi, WifiOff } from "lucide-react";
+import { Images, ImageDown, FolderTree, Presentation, LayoutDashboard, Upload, Download, CheckCircle2, AlertCircle, Menu, X, Sparkles, FileSpreadsheet, Settings, FileText, Trash2, AlertTriangle, LoaderCircle, Files, FolderSync, HelpCircle, BookOpen, RefreshCw, ShieldCheck, Building2, LogOut, HardDrive, Wifi, WifiOff, Monitor } from "lucide-react";
 const saveAs = (blob: Blob, filename: string) => { void secureDownload(blob,filename).catch((e)=>window.alert(e.message||"Download failed.")); };
-import "@fontsource/dm-sans/400.css";
-import "@fontsource/dm-sans/500.css";
-import "@fontsource/dm-sans/600.css";
-import "@fontsource/dm-sans/700.css";
-import "@fontsource/manrope/500.css";
-import "@fontsource/manrope/600.css";
-import "@fontsource/manrope/700.css";
-import "@fontsource/manrope/800.css";
 import "./style.css";
 import "./pdf-excel.css";
 import "./image-converter.css";
@@ -28,6 +20,7 @@ import { secureDownload } from "./services/secureDownload";
 import { recognizeOffline } from "./services/ocrLocal";
 import { apiUrl, fetchServerHealth, getConfiguredServerUrl, getServerBaseUrl, makeIdempotencyKey, setConfiguredServerUrl, wsSyncUrl, ServerHealthSnapshot } from "./services/serverConfig";
 import UserGuideModal from "./components/UserGuideModal";
+import WindowsUpdateModal from "./components/WindowsUpdateModal";
 import { convertImagesLocally, organizeImagesLocally } from "./services/imageTools";
 import { isDesktop, storageAdapter, syncService, updateService, UpdateStatus } from "./services/platform";
 
@@ -663,6 +656,7 @@ function WorkspaceApp({ user, onLogout, onSessionExpired }: { user: any; onLogou
   const [isOnline, setIsOnline] = useState(typeof navigator !== "undefined" ? navigator.onLine : true);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showGuideModal, setShowGuideModal] = useState(false);
+  const [showWindowsModal, setShowWindowsModal] = useState(false);
   const [dbStats, setDbStats] = useState<any>(null);
   const [updateState, setUpdateState] = useState<UpdateStatus | null>(null);
   const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
@@ -878,6 +872,13 @@ function WorkspaceApp({ user, onLogout, onSessionExpired }: { user: any; onLogou
               <small>{user.role} · {user.company?.name || "Office Server"}</small>
             </div>
           </div>
+          <button className="nav-item" onClick={() => setShowWindowsModal(true)}>
+            <Monitor size={18} />
+            <span>Windows App & Updates</span>
+            {(updateState?.status === "available" || updateState?.status === "downloaded") && (
+              <span style={{ marginLeft: "auto", width: 8, height: 8, borderRadius: 99, background: "#4ade80" }} />
+            )}
+          </button>
           <button className="nav-item" onClick={() => setShowGuideModal(true)}><BookOpen size={18} /><span>How to Use (Guide)</span></button>
           <button className="nav-item" onClick={openSettings}><Settings size={18} /><span>Server & Settings</span></button>
           <div className="version">OFFLINE LAN EDITION · 2.0</div>
@@ -944,7 +945,12 @@ function WorkspaceApp({ user, onLogout, onSessionExpired }: { user: any; onLogou
                   <div className="welcome-pill"><span className="status-dot" /> CENTRAL LAN SERVER · {health?.lanUrl || window.location.origin}</div>
                   <h2>100% Offline.<br /><em>Always connected on LAN.</em></h2>
                   <p>Central PostgreSQL storage, encrypted sessions, and document utilities ready for your office team.</p>
-                  <button className="primary-btn" onClick={() => nav("image-extractor")}>Open Image Extractor Pro <Images size={17} /></button>
+                  <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+                    <button className="primary-btn" onClick={() => nav("pdf-studio")}>Open Offline PDF Studio <FileText size={17} /></button>
+                    <button type="button" className="collector-btn-secondary" onClick={() => setShowWindowsModal(true)} style={{ padding: "11px 16px" }}>
+                      <Monitor size={16} /> Download / Update Windows .exe
+                    </button>
+                  </div>
                 </div>
                 <div className="art-orbit"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="orbit-core"><Images size={42} /></div><div className="float-chip chip-one"><FileSpreadsheet size={17} /></div><div className="float-chip chip-two"><Presentation size={17} /></div><div className="float-chip chip-three"><FolderTree size={17} /></div></div>
               </section>
@@ -958,7 +964,7 @@ function WorkspaceApp({ user, onLogout, onSessionExpired }: { user: any; onLogou
                     <p>{({
                       "image-extractor": "Extract highest-quality original embedded images directly from Excel catalogues & PowerPoint presentations",
                       "files": "Shared central office file vault for Documents, Product Images, Customer Files, Reports & Exports",
-                      "pdf-studio": "PDF tools running locally on your office server without cloud uploads",
+                      "pdf-studio": "Complete 7-suite offline PDF Studio: Organize, Optimize, Convert, Edit, AES-256 & PKCS#7 Security, and Local PDF Intelligence",
                       "convert": "Convert PDF documents & images to JPG, PNG, WEBP, BMP, or TIFF locally",
                       "organize": "Organize images using Excel product data",
                       "ppt": "Export presentation slides as images",
@@ -1031,10 +1037,20 @@ function WorkspaceApp({ user, onLogout, onSessionExpired }: { user: any; onLogou
                       </div>
                     </div>
                   )}
-                  <div style={{ display: "flex", gap: 10 }}>
+                  <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      className="collector-btn-secondary"
+                      onClick={() => {
+                        setShowSettingsModal(false);
+                        setShowWindowsModal(true);
+                      }}
+                    >
+                      <Monitor size={14} /> Windows App (.exe) & Updates
+                    </button>
                     {isDesktop() && (
                       <button type="button" className="collector-btn-secondary" disabled={isCheckingUpdate || !isOnline} onClick={handleCheckForUpdates}>
-                        <RefreshCw size={14} className={isCheckingUpdate ? "spin" : ""} /> Check Optional Online Update
+                        <RefreshCw size={14} className={isCheckingUpdate ? "spin" : ""} /> Quick Check Update
                       </button>
                     )}
                     <button type="button" className="collector-btn-primary" style={{ marginLeft: "auto" }} onClick={() => setShowSettingsModal(false)}>Close</button>
@@ -1043,6 +1059,14 @@ function WorkspaceApp({ user, onLogout, onSessionExpired }: { user: any; onLogou
               </div>
             </div>
           )}
+          <WindowsUpdateModal
+            isOpen={showWindowsModal}
+            onClose={() => setShowWindowsModal(false)}
+            isAdmin={isAdminUser}
+            isOnline={isOnline}
+            updateState={updateState}
+            onUpdateStateChange={setUpdateState}
+          />
           <UserGuideModal isOpen={showGuideModal} onClose={() => setShowGuideModal(false)} initialToolId={page} />
         </div>
       </main>

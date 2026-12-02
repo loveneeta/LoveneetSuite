@@ -100,7 +100,7 @@
   font-size: 17px;
   font-weight: 700;
   color: #f8fafc;
-  font-family: 'Manrope', sans-serif;
+  font-family: Arial, sans-serif;
   letter-spacing: -0.3px;
 }
 
@@ -282,7 +282,7 @@
 .guide-tool-hero h1 {
   font-size: 24px;
   font-weight: 800;
-  font-family: 'Manrope', sans-serif;
+  font-family: Arial, sans-serif;
   color: #f8fafc;
   margin: 0;
   letter-spacing: -0.5px;
@@ -343,7 +343,7 @@
   font-weight: 700;
   color: #f1f5f9;
   margin: 0;
-  font-family: 'Manrope', sans-serif;
+  font-family: Arial, sans-serif;
 }
 
 .guide-section-number {

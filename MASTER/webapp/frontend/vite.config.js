@@ -1,31 +1,28 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
 export default defineConfig({
-  base: "./",
+  root: __dirname,
+  base: "/",
   plugins: [react()],
   server: {
     host: "0.0.0.0",
-    proxy: {
-      "/api": {
-        target: "http://127.0.0.1:8000",
-        changeOrigin: true,
-        secure: false
-      }
-    }
+    port: 3000,
+    allowedHosts: true,
+    hmr: false
   },
   preview: {
     host: "0.0.0.0",
-    port: 5173,
-    proxy: {
-      "/api": {
-        target: "http://127.0.0.1:8000",
-        changeOrigin: true,
-        secure: false
-      }
-    }
+    port: 3000,
+    allowedHosts: true
   },
   build: {
+    outDir: path.resolve(__dirname, "dist"),
+    emptyOutDir: true,
     chunkSizeWarningLimit: 1600,
     rollupOptions: {
       output: {

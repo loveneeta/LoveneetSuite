@@ -33,20 +33,24 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: 'npm'
-          cache-dependency-path: MASTER/webapp/frontend/package-lock.json
 
       - name: Install Dependencies
-        run: npm --prefix MASTER/webapp/frontend ci
+        shell: pwsh
+        run: |
+          if (Test-Path "MASTER/webapp/frontend/package-lock.json") {
+            npm --prefix MASTER/webapp/frontend ci
+          } else {
+            npm --prefix MASTER/webapp/frontend install
+          }
 
-      - name: Run Web Build (Vercel Compatibility Check)
+      - name: Run Web Build
         run: npm --prefix MASTER/webapp/frontend run build
 
       - name: Run SQLite Database Unit Test
         run: node MASTER/webapp/frontend/electron/database.cjs
 
   build-and-release:
-    name: Build & Publish Windows Installer
+    name: Build & Publish Windows Installer (.exe)
     needs: verify
     runs-on: windows-latest
     permissions:
@@ -60,20 +64,47 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: 'npm'
-          cache-dependency-path: MASTER/webapp/frontend/package-lock.json
 
       - name: Install Dependencies
-        run: npm --prefix MASTER/webapp/frontend ci
+        shell: pwsh
+        run: |
+          if (Test-Path "MASTER/webapp/frontend/package-lock.json") {
+            npm --prefix MASTER/webapp/frontend ci
+          } else {
+            npm --prefix MASTER/webapp/frontend install
+          }
 
       - name: Build Web Application
         run: npm --prefix MASTER/webapp/frontend run build
 
-      - name: Build and Publish Electron Package to GitHub Releases
+      - name: Build and Publish Windows EXE to GitHub Releases
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           npm --prefix MASTER/webapp/frontend run desktop:publish
+
+      - name: Record Release Manifest (SHA-256 & Download Metadata)
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Path "MASTER/dist-electron/LoveneetSuite-Setup.exe" -ErrorAction SilentlyContinue
+          if (-not $exe) {
+            $exe = Get-ChildItem -Path "dist-electron/LoveneetSuite-Setup.exe" -ErrorAction SilentlyContinue
+          }
+          if ($exe) {
+            $hash = (Get-FileHash -Algorithm SHA256 -Path $exe.FullName).Hash.ToLower()
+            $pkg = Get-Content "MASTER/webapp/frontend/package.json" | ConvertFrom-Json
+            New-Item -ItemType Directory -Force -Path "releases" | Out-Null
+            $manifest = @{
+              version = $pkg.version
+              filename = $exe.Name
+              sizeBytes = $exe.Length
+              sha256 = $hash
+              publishedAt = (Get-Date).ToUniversalTime().ToString("o")
+              downloadUrl = "https://github.com/loveneeta/LoveneetSuite/releases/latest/download/LoveneetSuite-Setup.exe"
+              releasePageUrl = "https://github.com/loveneeta/LoveneetSuite/releases/latest"
+            } | ConvertTo-Json -Depth 4
+            Set-Content -Path "releases/windows-latest.json" -Value $manifest -Encoding UTF8
+          }
 
       - name: Upload Release Artifacts to Workflow Run
         uses: actions/upload-artifact@v4
@@ -87,4 +118,5 @@ jobs:
             MASTER/dist-electron/*.exe
             MASTER/dist-electron/*.yml
             MASTER/dist-electron/*.blockmap
+            releases/windows-latest.json
           if-no-files-found: warn

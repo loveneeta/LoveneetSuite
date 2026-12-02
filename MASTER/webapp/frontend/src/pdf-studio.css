@@ -1,1 +1,1098 @@
-.pdfstudio{color:#202b3b}.pdfstudio-intro{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:24px 26px;background:#fff;border:1px solid #e7ebf0;border-radius:14px;margin-bottom:22px}.pdfstudio-kicker{display:inline-flex;align-items:center;gap:6px;color:#64748b;font-size:10px;font-weight:800;letter-spacing:1.3px}.pdfstudio-intro h2{font:800 26px Manrope;margin:8px 0 5px;color:#172033}.pdfstudio-intro p,.pdfstudio-work-head p{font-size:12px;color:#718096;margin:0;line-height:1.6}.pdfstudio-local{display:flex;align-items:center;gap:10px;padding:12px 15px;border:1px solid #dcefe5;background:#f5fbf7;border-radius:10px;color:#16734a}.pdfstudio-local b,.pdfstudio-local small{display:block}.pdfstudio-local b{font-size:11px}.pdfstudio-local small{font-size:10px;color:#668675;margin-top:4px}.pdfstudio-groups{display:grid;gap:16px}.pdfstudio-group{padding:17px;background:#fff;border:1px solid #e7ebf0;border-radius:13px}.pdfstudio-group>header{display:flex;align-items:center;gap:10px;margin-bottom:13px}.pdfstudio-group-icon{width:36px;height:36px;border-radius:9px;display:grid;place-items:center}.pdfstudio-group-icon.tone-0{background:#fff0e9;color:#ea7048}.pdfstudio-group-icon.tone-1{background:#edf7e8;color:#5d9e42}.pdfstudio-group-icon.tone-2{background:#fff8df;color:#bb8d19}.pdfstudio-group-icon.tone-3{background:#edf3ff;color:#4d77c6}.pdfstudio-group-icon.tone-4{background:#f9edf6;color:#a65b92}.pdfstudio-group-icon.tone-5{background:#edf4fb;color:#477db0}.pdfstudio-group-icon.tone-6{background:#f0edff;color:#765bd2}.pdfstudio-group h3{font:700 13px Manrope;margin:0 0 3px;color:#273449}.pdfstudio-group header small{font-size:10px;color:#8491a3}.pdfstudio-toolgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.pdfstudio-tool{min-height:83px;text-align:left;padding:12px;border:1px solid #e8edf2;border-radius:9px;background:#fff;color:#263447;display:flex;flex-direction:column;gap:5px;transition:.15s}.pdfstudio-tool:hover{border-color:#9bb4dc;background:#f9fbff}.pdfstudio-tool.selected{border-color:#5f83c4;background:#f1f6ff;box-shadow:inset 0 0 0 1px #5f83c4}.pdfstudio-tool b{font-size:11px}.pdfstudio-tool span{font-size:10px;color:#7a8798;line-height:1.45}.pdfstudio-tool small{font-size:9px;color:#a16a23}.pdfstudio-tool.disabled{background:#fafafa}.pdfstudio-workspace{margin-top:20px;padding:22px;background:#fff;border:1px solid #dce4ee;border-radius:13px}.pdfstudio-work-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}.pdfstudio-work-head h3{font:700 18px Manrope;margin:6px 0}.pdfstudio-count{font-size:10px;color:#64748b;background:#f1f5f9;padding:7px 10px;border-radius:20px}.pdfstudio-drop{min-height:145px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px dashed #b8c6d7;border-radius:10px;background:#f9fbfd;padding:18px;text-align:center;color:#5278b7;cursor:pointer}.pdfstudio-drop:hover{border-color:#6589c4;background:#f5f8ff}.pdfstudio-drop input{display:none}.pdfstudio-drop b{font-size:12px;color:#334155}.pdfstudio-drop span{font-size:11px;color:#64748b;overflow-wrap:anywhere}.pdfstudio-drop small{font-size:10px;color:#94a3b8}.pdfstudio-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:15px}.pdfstudio-options label{display:flex;flex-direction:column;gap:6px;font-size:11px;font-weight:600;color:#475569}.pdfstudio-options input,.pdfstudio-options select{padding:10px;border:1px solid #d8e0e9;border-radius:7px;background:white;color:#273449;font:12px inherit}.pdfstudio-hint{padding:11px 13px;background:#fff8e8;border:1px solid #f1dfb5;border-radius:8px;font-size:11px;color:#875d1d;margin-bottom:12px}.pdfstudio-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}.pdfstudio-actions span{font-size:10px;color:#8290a2}.pdfstudio-actions button{display:flex;align-items:center;gap:8px;border:0;border-radius:8px;padding:11px 15px;background:#315d9d;color:#fff;font-size:11px;font-weight:700}.pdfstudio-actions button:disabled{opacity:.5;cursor:not-allowed}.pdfstudio-notice{display:flex;align-items:center;gap:9px;padding:11px 13px;border-radius:8px;margin-bottom:15px;font-size:11px}.pdfstudio-notice.success{background:#effaf3;color:#26734a;border:1px solid #ccebd7}.pdfstudio-notice.error{background:#fff2f2;color:#a23d3d;border:1px solid #f2d1d1}.pdfstudio-notice button{margin-left:auto;border:0;background:none;color:inherit}.pdfstudio-foot{font-size:10px;color:#8591a0;line-height:1.6;margin-top:15px}@media(max-width:900px){.pdfstudio-toolgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.pdfstudio-intro{align-items:flex-start;flex-direction:column;padding:18px}.pdfstudio-toolgrid,.pdfstudio-options{grid-template-columns:1fr}.pdfstudio-workspace{padding:15px}.pdfstudio-actions{align-items:stretch;flex-direction:column}.pdfstudio-actions button{justify-content:center}}
+/* LoveneetSuite Offline PDF Studio — Dark Workspace Design System (Arial) */
+
+.pdfstudio {
+  color: #e2e8f0;
+  font-family: Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.pdfstudio *,
+.pdfstudio button,
+.pdfstudio input,
+.pdfstudio select,
+.pdfstudio textarea {
+  font-family: Arial, sans-serif;
+}
+
+/* Header Banner */
+.pdfstudio-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 24px;
+  background: linear-gradient(135deg, #11192c 0%, #0d1424 100%);
+  border: 1px solid #26324a;
+  border-radius: 14px;
+}
+
+.pdfstudio-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #7dd3fc;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.pdfstudio-hero h2 {
+  font-size: 24px;
+  font-weight: 700;
+  margin: 6px 0 4px;
+  color: #f8fafc;
+}
+
+.pdfstudio-hero p {
+  margin: 0;
+  font-size: 13px;
+  color: #94a3b8;
+  line-height: 1.5;
+  max-width: 680px;
+}
+
+.pdfstudio-hero-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pdfstudio-offline-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  color: #6ee7b7;
+}
+
+.pdfstudio-offline-badge b {
+  display: block;
+  font-size: 12px;
+  color: #ecfdf5;
+}
+
+.pdfstudio-offline-badge small {
+  display: block;
+  font-size: 11px;
+  color: #6ee7b7;
+  margin-top: 2px;
+}
+
+.pdfstudio-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 13px;
+  border-radius: 9px;
+  background: #172136;
+  border: 1px solid #2c3a57;
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.pdfstudio-icon-btn:hover,
+.pdfstudio-icon-btn.active {
+  background: #1f2d49;
+  border-color: #60a5fa;
+  color: #f8fafc;
+}
+
+/* Collapsible Engine & AI Drawer */
+.pdfstudio-drawer {
+  background: #0e1627;
+  border: 1px solid #26334d;
+  border-radius: 12px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pdfstudio-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pdfstudio-drawer-head h4 {
+  margin: 0;
+  font-size: 14px;
+  color: #f1f5f9;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pdfstudio-engine-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.pdfstudio-engine-card {
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #131d33;
+  border: 1px solid #23314d;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pdfstudio-engine-card.ok {
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+.pdfstudio-engine-card.optional {
+  border-color: rgba(251, 191, 36, 0.3);
+}
+
+.pdfstudio-engine-card strong {
+  font-size: 12px;
+  color: #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.pdfstudio-engine-card small {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.pdfstudio-dot-ok {
+  color: #34d399;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pdfstudio-dot-warn {
+  color: #fbbf24;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pdfstudio-ai-bar {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #1e2a42;
+}
+
+/* Activity table */
+.pdfstudio-activity-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.pdfstudio-activity-table th,
+.pdfstudio-activity-table td {
+  text-align: left;
+  padding: 7px 10px;
+  border-bottom: 1px solid #1e293b;
+}
+
+.pdfstudio-activity-table th {
+  color: #94a3b8;
+  font-weight: 700;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+/* Notices */
+.pdfstudio-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.pdfstudio-notice.success {
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #a7f3d0;
+}
+
+.pdfstudio-notice.error {
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  color: #fecaca;
+}
+
+.pdfstudio-notice.info {
+  background: rgba(56, 189, 248, 0.13);
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  color: #bae6fd;
+}
+
+.pdfstudio-notice button {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* Section Filter Bar + Search */
+.pdfstudio-filterbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pdfstudio-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pdfstudio-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #11192b;
+  border: 1px solid #243047;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.pdfstudio-tab:hover {
+  border-color: #4f6ca5;
+  color: #e2e8f0;
+}
+
+.pdfstudio-tab.active {
+  background: #1e325c;
+  border-color: #60a5fa;
+  color: #ffffff;
+}
+
+.pdfstudio-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #0e1628;
+  border: 1px solid #26344f;
+  border-radius: 8px;
+  padding: 7px 11px;
+  min-width: 230px;
+  color: #94a3b8;
+}
+
+.pdfstudio-search input {
+  border: 0;
+  background: transparent;
+  color: #f1f5f9;
+  font-size: 12px;
+  outline: none;
+  width: 100%;
+}
+
+/* Tool Directory Grid */
+.pdfstudio-groups {
+  display: grid;
+  gap: 14px;
+}
+
+.pdfstudio-group {
+  background: #0f1729;
+  border: 1px solid #222f47;
+  border-radius: 13px;
+  padding: 15px 16px;
+}
+
+.pdfstudio-group > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.pdfstudio-group-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.pdfstudio-group-icon.tone-0 { background: rgba(249, 115, 22, 0.16); color: #fb923c; }
+.pdfstudio-group-icon.tone-1 { background: rgba(34, 197, 94, 0.16); color: #4ade80; }
+.pdfstudio-group-icon.tone-2 { background: rgba(234, 179, 8, 0.16); color: #facc15; }
+.pdfstudio-group-icon.tone-3 { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
+.pdfstudio-group-icon.tone-4 { background: rgba(236, 72, 153, 0.16); color: #f472b6; }
+.pdfstudio-group-icon.tone-5 { background: rgba(99, 102, 241, 0.18); color: #a5b4fc; }
+.pdfstudio-group-icon.tone-6 { background: rgba(168, 85, 247, 0.18); color: #c084fc; }
+
+.pdfstudio-group h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f1f5f9;
+}
+
+.pdfstudio-group header small {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.pdfstudio-toolgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 9px;
+}
+
+.pdfstudio-tool {
+  text-align: left;
+  padding: 11px 12px;
+  border-radius: 9px;
+  background: #131d33;
+  border: 1px solid #22304a;
+  color: #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, transform 0.12s;
+}
+
+.pdfstudio-tool:hover {
+  border-color: #5b82c7;
+  background: #182542;
+  transform: translateY(-1px);
+}
+
+.pdfstudio-tool.selected {
+  border-color: #38bdf8;
+  background: #192b4d;
+  box-shadow: inset 0 0 0 1px #38bdf8;
+}
+
+.pdfstudio-tool b {
+  font-size: 12.5px;
+  color: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.pdfstudio-tool span {
+  font-size: 11px;
+  color: #94a3b8;
+  line-height: 1.4;
+}
+
+.pdfstudio-batch-tag {
+  font-size: 9px;
+  font-weight: 700;
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 4px;
+  padding: 2px 5px;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+/* Active Workspace */
+.pdfstudio-workspace {
+  background: #0f1729;
+  border: 1px solid #2c3e60;
+  border-radius: 14px;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pdfstudio-work-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.pdfstudio-work-head h3 {
+  margin: 5px 0 4px;
+  font-size: 20px;
+  color: #f8fafc;
+}
+
+.pdfstudio-work-head p {
+  margin: 0;
+  font-size: 12.5px;
+  color: #94a3b8;
+}
+
+.pdfstudio-work-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pdfstudio-count {
+  font-size: 11px;
+  font-weight: 700;
+  color: #cbd5e1;
+  background: #172238;
+  border: 1px solid #2b3b5a;
+  padding: 6px 11px;
+  border-radius: 6px;
+}
+
+/* Drag & Drop Upload Zone */
+.pdfstudio-drop {
+  min-height: 130px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1.5px dashed #3b527c;
+  border-radius: 11px;
+  background: #0b1222;
+  padding: 18px;
+  text-align: center;
+  color: #7dd3fc;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.pdfstudio-drop:hover,
+.pdfstudio-drop.dragging {
+  border-color: #38bdf8;
+  background: #12203a;
+}
+
+.pdfstudio-drop input {
+  display: none;
+}
+
+.pdfstudio-drop b {
+  font-size: 13px;
+  color: #f1f5f9;
+}
+
+.pdfstudio-drop span {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.pdfstudio-drop small {
+  font-size: 11px;
+  color: #64748b;
+}
+
+/* File Queue List */
+.pdfstudio-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  background: #0b1120;
+  border: 1px solid #1f2b42;
+  border-radius: 10px;
+  padding: 11px 12px;
+}
+
+.pdfstudio-queue-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+  text-transform: uppercase;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #1b263b;
+}
+
+.pdfstudio-queue-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: #131d32;
+  border: 1px solid #202e48;
+  font-size: 12px;
+}
+
+.pdfstudio-queue-item .fname {
+  flex: 1;
+  color: #f1f5f9;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pdfstudio-queue-item .fsize {
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.pdfstudio-mini-btn {
+  border: 1px solid #2b3a55;
+  background: #18243b;
+  color: #cbd5e1;
+  border-radius: 5px;
+  padding: 4px 7px;
+  font-size: 11px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pdfstudio-mini-btn:hover {
+  border-color: #60a5fa;
+  color: #ffffff;
+}
+
+.pdfstudio-mini-btn.danger:hover {
+  border-color: #f87171;
+  color: #fecaca;
+}
+
+/* Document Inspector & Multi-Page Thumbnail Preview Strip */
+.pdfstudio-preview-box {
+  background: #0b1221;
+  border: 1px solid #22314d;
+  border-radius: 11px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pdfstudio-inspect-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+
+.pdfstudio-inspect-stats {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pdfstudio-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: #141f36;
+  border: 1px solid #263554;
+  color: #cbd5e1;
+  font-size: 11px;
+}
+
+.pdfstudio-stat-chip.warn {
+  border-color: rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+}
+
+.pdfstudio-stat-chip.good {
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #6ee7b7;
+}
+
+.pdfstudio-thumb-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 10px;
+  max-height: 290px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.pdfstudio-thumb {
+  position: relative;
+  background: #131c30;
+  border: 1.5px solid #243352;
+  border-radius: 8px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.12s;
+}
+
+.pdfstudio-thumb:hover {
+  border-color: #60a5fa;
+}
+
+.pdfstudio-thumb.picked {
+  border-color: #38bdf8;
+  background: #172a4b;
+  box-shadow: 0 0 0 1px #38bdf8;
+}
+
+.pdfstudio-thumb.highlighted {
+  border-color: #34d399;
+  box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.4);
+}
+
+.pdfstudio-thumb img {
+  width: 100%;
+  height: 126px;
+  object-fit: contain;
+  background: #ffffff;
+  border-radius: 4px;
+}
+
+.pdfstudio-thumb-foot {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+/* Settings Grid */
+.pdfstudio-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pdfstudio-options .full {
+  grid-column: 1 / -1;
+}
+
+.pdfstudio-options label,
+.pdfstudio-ai-bar label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.pdfstudio-options input[type="text"],
+.pdfstudio-options input[type="password"],
+.pdfstudio-options input[type="number"],
+.pdfstudio-options select,
+.pdfstudio-options textarea,
+.pdfstudio-ai-bar input {
+  padding: 9px 11px;
+  border: 1px solid #2c3c5c;
+  border-radius: 7px;
+  background: #0b1221;
+  color: #f8fafc;
+  font-size: 12.5px;
+  outline: none;
+}
+
+.pdfstudio-options input:focus,
+.pdfstudio-options select:focus,
+.pdfstudio-options textarea:focus,
+.pdfstudio-ai-bar input:focus {
+  border-color: #38bdf8;
+}
+
+.pdfstudio-checkrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 12px;
+  background: #0b1221;
+  border: 1px solid #24334e;
+  border-radius: 8px;
+}
+
+.pdfstudio-checkrow label {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600 !important;
+  font-size: 12px !important;
+  cursor: pointer;
+}
+
+/* Output Directory & Action Bar */
+.pdfstudio-output-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #0b1221;
+  border: 1px solid #22304c;
+}
+
+.pdfstudio-output-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+.pdfstudio-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pdfstudio-actions-note {
+  font-size: 11.5px;
+  color: #94a3b8;
+}
+
+.pdfstudio-run-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pdfstudio-primary-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 9px;
+  padding: 11px 18px;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+
+.pdfstudio-primary-btn:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.pdfstudio-primary-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pdfstudio-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #354a72;
+  border-radius: 9px;
+  padding: 10px 14px;
+  background: #16223a;
+  color: #e2e8f0;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pdfstudio-secondary-btn:hover:not(:disabled) {
+  border-color: #60a5fa;
+  background: #1e2e4d;
+}
+
+.pdfstudio-secondary-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Progress Bar */
+.pdfstudio-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pdfstudio-progress-track {
+  width: 100%;
+  height: 8px;
+  background: #172238;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.pdfstudio-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, #3b82f6);
+  transition: width 0.25s ease;
+}
+
+.pdfstudio-progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: #93c5fd;
+}
+
+/* Structured Result Viewer (Intelligence, Signatures, Forms, Diff) */
+.pdfstudio-results {
+  background: #0b1222;
+  border: 1px solid #2b3f66;
+  border-radius: 12px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pdfstudio-results-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pdfstudio-results-head h4 {
+  margin: 0;
+  font-size: 15px;
+  color: #f8fafc;
+}
+
+.pdfstudio-tag-ai {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: rgba(168, 85, 247, 0.2);
+  border: 1px solid rgba(192, 132, 252, 0.4);
+  color: #e9d5ff;
+}
+
+.pdfstudio-tag-extracted {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  color: #6ee7b7;
+}
+
+.pdfstudio-result-box {
+  background: #121c31;
+  border: 1px solid #223251;
+  border-radius: 9px;
+  padding: 13px 14px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #e2e8f0;
+}
+
+.pdfstudio-result-box pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 12px;
+  font-family: Arial, sans-serif;
+}
+
+.pdfstudio-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.pdfstudio-kv-card {
+  background: #131e34;
+  border: 1px solid #233354;
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pdfstudio-kv-card small {
+  color: #94a3b8;
+  font-size: 11px;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.pdfstudio-kv-card strong {
+  color: #f8fafc;
+  font-size: 13px;
+  word-break: break-word;
+}
+
+.pdfstudio-citation-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: #131d33;
+  border: 1px solid #21304d;
+  font-size: 12.5px;
+}
+
+.pdfstudio-page-jump {
+  border: 1px solid #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+  color: #7dd3fc;
+  border-radius: 5px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pdfstudio-page-jump:hover {
+  background: rgba(56, 189, 248, 0.25);
+  color: #ffffff;
+}
+
+.pdfstudio-data-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #22304c;
+  border-radius: 8px;
+}
+
+.pdfstudio-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.pdfstudio-data-table th,
+.pdfstudio-data-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid #1e2a42;
+  text-align: left;
+  vertical-align: top;
+}
+
+.pdfstudio-data-table th {
+  background: #131e36;
+  color: #93c5fd;
+  font-weight: 700;
+}
+
+.pdfstudio-diff-del {
+  background: rgba(239, 68, 68, 0.12);
+  border-left: 3px solid #f87171;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.pdfstudio-diff-add {
+  background: rgba(16, 185, 129, 0.12);
+  border-left: 3px solid #34d399;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+/* Lightbox Page Preview Modal */
+.pdfstudio-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(3, 7, 18, 0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 20px;
+}
+
+.pdfstudio-modal {
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 14px;
+  max-width: 860px;
+  width: 100%;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.pdfstudio-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid #1e293b;
+}
+
+.pdfstudio-modal-body {
+  padding: 16px;
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+  background: #090e1a;
+}
+
+.pdfstudio-modal-body img {
+  max-width: 100%;
+  height: auto;
+  background: #ffffff;
+  border-radius: 4px;
+}
+
+.pdfstudio-foot {
+  font-size: 11.5px;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+@media (max-width: 820px) {
+  .pdfstudio-hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .pdfstudio-options,
+  .pdfstudio-ai-bar {
+    grid-template-columns: 1fr;
+  }
+}

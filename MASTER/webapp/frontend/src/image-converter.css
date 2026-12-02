@@ -36,7 +36,7 @@
 }
 
 .converter-hero h2 {
-  font: 800 24px/1.25 'Manrope', sans-serif;
+  font: 800 24px/1.25 Arial, sans-serif;
   color: #ffffff;
   margin: 0 0 10px;
   letter-spacing: -0.4px;
@@ -107,7 +107,7 @@
   border-radius: 7px;
   background: #1d2b4b;
   color: #38bdf8;
-  font: 800 11px 'Manrope', sans-serif;
+  font: 800 11px Arial, sans-serif;
   display: grid;
   place-items: center;
 }
@@ -117,7 +117,7 @@
   font-size: 14px;
   font-weight: 700;
   color: #f1f5f9;
-  font-family: 'Manrope', sans-serif;
+  font-family: Arial, sans-serif;
 }
 
 /* Dropzone */

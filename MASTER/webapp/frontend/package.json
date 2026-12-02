@@ -3,7 +3,7 @@
   "description": "Loveneet Suite Desktop Application",
   "author": "Loveneet Suite",
   "private": true,
-  "version": "1.1.0",
+  "version": "2.0.0",
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {

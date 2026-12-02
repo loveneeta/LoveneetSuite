@@ -364,8 +364,8 @@ export const updateService = {
     }
     return {
       status: "not-available",
-      currentVersion: "1.1.0",
-      latestVersion: "1.1.0",
+      currentVersion: "2.0.0",
+      latestVersion: "2.0.0",
       releaseNotes: null,
       releaseDate: null,
       progress: null,
