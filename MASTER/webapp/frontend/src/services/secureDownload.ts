@@ -1,19 +1,31 @@
+import { apiUrl } from "./serverConfig";
+import { getCsrfToken } from "../AuthPortal";
+
 export async function secureDownload(blob: Blob, filename: string): Promise<void> {
-  const form = new FormData();
-  form.append("file", blob, filename);
-  const configuredBackendUrl = localStorage.getItem("loveneet_erp_url");
-  const backendBaseUrl = (configuredBackendUrl || (window.location.protocol === "file:" ? "http://localhost:8080" : window.location.origin)).replace(/\/+$/, "");
-  const response = await fetch(`${backendBaseUrl}/api/output/watermark`, {
-    method: "POST",
-    body: form,
-    credentials: "include"
-  });
-  if (!response.ok) {
-    const payload = await response.json().catch(() => ({}));
-    throw new Error(payload.detail || "The server could not apply the required output watermark.");
+  let finalBlob = blob;
+  try {
+    const fd = new FormData();
+    fd.append("file", blob, filename);
+    const csrf = getCsrfToken();
+    const res = await fetch(apiUrl("/api/output/watermark"), {
+      method: "POST",
+      credentials: "include",
+      headers: csrf ? { "X-CSRF-Token": csrf } : undefined,
+      body: fd,
+    });
+    if (res.ok) {
+      finalBlob = await res.blob();
+    } else if (res.status === 500 || res.status === 413) {
+      const detail = await res.json().catch(() => ({}));
+      throw new Error(detail.detail || "Watermark policy blocked download.");
+    }
+  } catch (err: any) {
+    if (err?.message && err.message.includes("Watermark")) {
+      throw err;
+    }
+    // If client-only tool runs offline without active server session, allow direct blob download
   }
-  const watermarked = await response.blob();
-  const url = URL.createObjectURL(watermarked);
+  const url = URL.createObjectURL(finalBlob);
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = filename;

@@ -3,7 +3,7 @@
  * Enforces context isolation and validated IPC communication.
  */
 
-const { contextBridge, ipcRenderer } = require("electron");
+const { contextBridge, ipcRenderer, webUtils } = require("electron");
 
 contextBridge.exposeInMainWorld("electronAPI", {
   isElectron: true,
@@ -26,9 +26,18 @@ contextBridge.exposeInMainWorld("electronAPI", {
   fs: {
     openPath: (folderPath) => ipcRenderer.invoke("fs:openPath", folderPath),
     exists: (targetPath) => ipcRenderer.invoke("fs:exists", targetPath),
+    mkdir: (folderPath) => ipcRenderer.invoke("fs:mkdir", folderPath),
+    scanOfficeFiles: (folderPath, includeSubfolders) => ipcRenderer.invoke("fs:scanOfficeFiles", { folderPath, includeSubfolders }),
     writeFile: (targetPath, bufferBase64) => ipcRenderer.invoke("fs:writeFile", { targetPath, bufferBase64 }),
     readFile: (targetPath) => ipcRenderer.invoke("fs:readFile", targetPath),
-    showItemInFolder: (fullPath) => ipcRenderer.invoke("fs:showItemInFolder", fullPath)
+    showItemInFolder: (fullPath) => ipcRenderer.invoke("fs:showItemInFolder", fullPath),
+    getPathForFile: (file) => {
+      try {
+        return webUtils && typeof webUtils.getPathForFile === "function" ? webUtils.getPathForFile(file) : (file && file.path ? file.path : "");
+      } catch {
+        return file && file.path ? file.path : "";
+      }
+    }
   },
 
   // Persistent Local SQLite Database
@@ -72,5 +81,18 @@ contextBridge.exposeInMainWorld("electronAPI", {
       ipcRenderer.on("updater:statusChanged", listener);
       return () => ipcRenderer.removeListener("updater:statusChanged", listener);
     }
+  },
+
+  // Native Image Extractor Pro Engine
+  imageExtractor: {
+    inspect: (files) => ipcRenderer.invoke("imageExtractor:inspect", files),
+    getJob: (jobId) => ipcRenderer.invoke("imageExtractor:getJob", jobId),
+    cancelJob: (jobId) => ipcRenderer.invoke("imageExtractor:cancelJob", jobId),
+    extract: (sessionId, settings) => ipcRenderer.invoke("imageExtractor:extract", { sessionId, settings }),
+    getMediaDataUrl: (sessionId, imageId, kind) => ipcRenderer.invoke("imageExtractor:getMediaDataUrl", { sessionId, imageId, kind }),
+    buildZip: (sessionId) => ipcRenderer.invoke("imageExtractor:buildZip", sessionId),
+    buildReport: (sessionId, format, reportRows) => ipcRenderer.invoke("imageExtractor:buildReport", { sessionId, format, reportRows }),
+    getHistory: () => ipcRenderer.invoke("imageExtractor:getHistory"),
+    deleteSession: (sessionId) => ipcRenderer.invoke("imageExtractor:deleteSession", sessionId)
   }
 });

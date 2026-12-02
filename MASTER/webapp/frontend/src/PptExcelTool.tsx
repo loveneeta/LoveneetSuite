@@ -1135,12 +1135,12 @@ export default function PptExcelTool() {
     if (!cur?.images.length) return;
     setOcr(true);
     try {
-      const T = await import("tesseract.js");
+      const { recognizeOffline } = await import("./services/ocrLocal");
       const copy = [...slides];
       for (let i = 0; i < cur.images.length; i++) {
         setStatus(`OCR image ${i + 1} of ${cur.images.length}…`);
         const img = cur.images[i];
-        const res = await T.recognize(uri(img), "eng");
+        const res = await recognizeOffline(uri(img), "eng");
         copy[sel] = {
           ...copy[sel],
           images: copy[sel].images.map(x => (x.id === img.id ? { ...x, ocrText: res.data.text.trim() } : x))

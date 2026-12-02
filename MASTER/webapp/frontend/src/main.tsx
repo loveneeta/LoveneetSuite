@@ -3,22 +3,37 @@ import { createRoot } from "react-dom/client";
 import ExcelJS from "exceljs";
 import * as pdfjsLib from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import Tesseract from "tesseract.js";
-import { Images, FolderTree, Presentation, LayoutDashboard, Upload, Download, CheckCircle2, AlertCircle, Menu, X, Sparkles, FileSpreadsheet, Settings, FileText, Trash2, AlertTriangle, LoaderCircle, Files, LockKeyhole, FolderSync, HelpCircle, BookOpen, Building2, ShieldCheck, KeyRound, LogOut } from "lucide-react";
-const saveAs = (blob: Blob, filename: string) => { void secureDownload(blob,filename).catch((e)=>window.alert(e.message||"Watermarking failed; download blocked.")); };
+import { Images, ImageDown, FolderTree, Presentation, LayoutDashboard, Upload, Download, CheckCircle2, AlertCircle, Menu, X, Sparkles, FileSpreadsheet, Settings, FileText, Trash2, AlertTriangle, LoaderCircle, Files, FolderSync, HelpCircle, BookOpen, RefreshCw, ShieldCheck, Building2, LogOut, HardDrive, Wifi, WifiOff } from "lucide-react";
+const saveAs = (blob: Blob, filename: string) => { void secureDownload(blob,filename).catch((e)=>window.alert(e.message||"Download failed.")); };
+import "@fontsource/dm-sans/400.css";
+import "@fontsource/dm-sans/500.css";
+import "@fontsource/dm-sans/600.css";
+import "@fontsource/dm-sans/700.css";
+import "@fontsource/manrope/500.css";
+import "@fontsource/manrope/600.css";
+import "@fontsource/manrope/700.css";
+import "@fontsource/manrope/800.css";
 import "./style.css";
 import "./pdf-excel.css";
 import "./image-converter.css";
 import ImageConverterTool from "./ImageConverterTool";
+import ImageExtractorTool from "./ImageExtractorTool";
 import ExcelToPptTool from "./ExcelToPptTool";
 import PptExcelTool from "./PptExcelTool";
 import FileCollectorTool from "./FileCollectorTool";
 import PdfStudioTool from "./PdfStudioTool";
-import { LoginScreen, AdminConsole, CompanyConsole, PasswordChangeRequired, setCsrfToken, getCsrfToken } from "./AuthPortal";
+import ServerFilesTool from "./ServerFilesTool";
+import { AdminConsole, CompanyConsole, LoginScreen, PasswordChangeRequired, call, getCsrfToken } from "./AuthPortal";
 import { secureDownload } from "./services/secureDownload";
+import { recognizeOffline } from "./services/ocrLocal";
+import { apiUrl, fetchServerHealth, getConfiguredServerUrl, getServerBaseUrl, makeIdempotencyKey, setConfiguredServerUrl, wsSyncUrl, ServerHealthSnapshot } from "./services/serverConfig";
 import UserGuideModal from "./components/UserGuideModal";
 import { convertImagesLocally, organizeImagesLocally } from "./services/imageTools";
 import { isDesktop, storageAdapter, syncService, updateService, UpdateStatus } from "./services/platform";
+
+if (typeof window !== "undefined" && "serviceWorker" in navigator && window.location.protocol !== "file:") {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
 
 (pdfjsLib as any).GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -301,7 +316,7 @@ async function pdfText(file: File, setStatus: (s: string) => void): Promise<{ pa
       const ctx = canvas.getContext("2d");
       if (!ctx) throw Error("Could not create PDF page canvas.");
       await page.render({ canvasContext: ctx, viewport }).promise;
-      const result = await Tesseract.recognize(canvas, "eng");
+      const result = await recognizeOffline(canvas, "eng");
       pages.push({ pageNo: p, text: result.data.text });
       all += "\n" + result.data.text;
     }
@@ -623,259 +638,455 @@ function PdfExcelTool() {
   );
 }
 
-const tools = [{id:"dashboard",name:"Overview",icon:LayoutDashboard},{id:"pdf-studio",name:"PDF Studio",icon:FileText},{id:"collector",name:"File Collector",icon:FolderSync},{id:"convert",name:"PDF & Image Converter",icon:Images},{id:"organize",name:"Image Organizer",icon:FolderTree},{id:"ppt",name:"PowerPoint Exporter",icon:Presentation},{id:"pdf-excel",name:"PO PDF to Excel",icon:FileSpreadsheet},{id:"excel-ppt",name:"Excel to Catalogue PPT",icon:Presentation},{id:"ppt-excel",name:"PPT to Excel with Images",icon:Presentation}];
-function WorkspaceApp({user,onLogout}:{user:any;onLogout:()=>void}){
- const [page,setPage]=useState("dashboard"),[mobile,setMobile]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState(null);
-  const [authTools,setAuthTools]=useState<any[]>([]);
-  React.useEffect(()=>{fetch(`${apiBase}/api/auth/tools`,{credentials:"include"}).then(r=>r.ok?r.json():null).then(d=>d&&setAuthTools(d.tools||[])).catch(()=>{});},[]);
-  const displayTools=tools.map(t=>({...t,name:authTools.find(x=>x.id===t.id)?.name||t.name})).filter(t=>t.id==="dashboard"||user.role==="super_admin"||authTools.some(x=>x.id===t.id&&x.allowed));
- const [isOnline,setIsOnline]=useState(typeof navigator!=="undefined"?navigator.onLine:true);
- const [showSettingsModal,setShowSettingsModal]=useState(false);
- const [showGuideModal,setShowGuideModal]=useState(false);
- const [dbStats,setDbStats]=useState<any>(null);
- const [updateState,setUpdateState]=useState<UpdateStatus|null>(null);
- const [isCheckingUpdate,setIsCheckingUpdate]=useState(false);
+const tools = [
+  { id: "dashboard", name: "Overview", icon: LayoutDashboard },
+  { id: "image-extractor", name: "Image Extractor Pro", icon: ImageDown },
+  { id: "files", name: "Central File Storage", icon: HardDrive },
+  { id: "pdf-studio", name: "PDF Studio", icon: FileText },
+  { id: "collector", name: "File Collector", icon: FolderSync },
+  { id: "convert", name: "PDF & Image Converter", icon: Images },
+  { id: "organize", name: "Image Organizer", icon: FolderTree },
+  { id: "ppt", name: "PowerPoint Exporter", icon: Presentation },
+  { id: "pdf-excel", name: "PO PDF to Excel", icon: FileSpreadsheet },
+  { id: "excel-ppt", name: "Excel to Catalogue PPT", icon: Presentation },
+  { id: "ppt-excel", name: "PPT to Excel with Images", icon: Presentation },
+];
 
- React.useEffect(()=>{
-   const onOn=()=>setIsOnline(true), onOff=()=>setIsOnline(false);
-   window.addEventListener("online",onOn);
-   window.addEventListener("offline",onOff);
-   updateService.getStatus().then(setUpdateState);
-   const unsub=updateService.onStatusChange(s=>setUpdateState(s));
-   return ()=>{
-     window.removeEventListener("online",onOn);
-     window.removeEventListener("offline",onOff);
-     unsub();
-   };
- },[]);
- const openSettings=async()=>{
-   const stats=await storageAdapter.getStats();
-   setDbStats(stats);
-   const u=await updateService.getStatus();
-   setUpdateState(u);
-   setShowSettingsModal(true);
- };
- const handleCheckForUpdates=async()=>{
-   setIsCheckingUpdate(true);
-   const res=await updateService.checkForUpdates();
-   setIsCheckingUpdate(false);
-   const updated=await updateService.getStatus();
-   setUpdateState(updated);
-   if(updated.status==="available"){
-     setNotice({type:"success",text:`Update v${updated.latestVersion} is available! Click Download Update in Settings.`});
-   }else if(updated.status==="not-available"){
-     setNotice({type:"success",text:"Loveneet Suite is completely up to date!"});
-   }else if(updated.status==="error"){
-     setNotice({type:"error",text:`Update check error: ${updated.error||"Could not connect to release server"}`});
-   }
- };
- const handleDownloadUpdate=async()=>{
-   const res=await updateService.downloadUpdate();
-   if(!res.success&&res.error){
-     setNotice({type:"error",text:`Download failed: ${res.error}`});
-   }
- };
- const handleInstallAndRestart=()=>{
-   if(window.confirm("Loveneet Suite will restart to finish installing this update. Are you ready to proceed?")){
-     updateService.quitAndInstall();
-   }
- };
- const handleBackup=async()=>{
-   const res=await storageAdapter.backupDatabase();
-   if(res.success){ setNotice({type:"success",text:"Database backup saved successfully!"}); }
- };
- const handleRestore=async()=>{
-   const res=await storageAdapter.restoreDatabase();
-   if(res.success){
-     const stats=await storageAdapter.getStats();
-     setDbStats(stats);
-     setNotice({type:"success",text:"Database restored successfully!"});
-   }
- };
- const [images,setImages]=useState([]),[format,setFormat]=useState("jpg"),[quality,setQuality]=useState(90),[width,setWidth]=useState(""),[height,setHeight]=useState("");
- const [excel,setExcel]=useState([]),[archive,setArchive]=useState([]),[mode,setMode]=useState("2");
- const [ppts,setPpts]=useState([]),[jpg,setJpg]=useState(true),[png,setPng]=useState(false),[webp,setWebp]=useState(true),[pq,setPq]=useState(95);
- const active=displayTools.find(t=>t.id===page)||(page==="admin"?{name:"Super Admin"}:page==="company"?{name:"Company Account"}:displayTools[0]);
- function picker(label,accept,multiple,files,onChange,hint){return <label className="dropzone"><input type="file" accept={accept} multiple={multiple} onChange={e=>onChange(Array.from(e.target.files||[]))}/><span className="upload-icon"><Upload size={20}/></span><strong>{label}</strong><span className="muted">{files.length?files.map(f=>f.name).join(" · "):"Click to browse your device"}</span><small>{hint}</small></label>}
- function field(label,child){return <label className="field"><span>{label}</span>{child}</label>}
- async function run(path,data,filename){setBusy(true);setNotice(null);try{const res=await fetch(path,{method:"POST",body:data,credentials:"include"});if(!res.ok){let msg="Request failed ("+res.status+")";try{msg=(await res.json()).detail||msg}catch{}throw Error(msg)}const blob=await res.blob(),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);setNotice({type:"success",text:"Finished. Your ZIP download has started."})}catch(e){setNotice({type:"error",text:e.message||"Request failed"})}finally{setBusy(false)}}
- async function convert(e: any){e.preventDefault();if(!images.length)return setNotice({type:"error",text:"Choose at least one image."});if(Boolean(width)!==Boolean(height))return setNotice({type:"error",text:"Enter both resize dimensions or leave both empty."});const d=new FormData();images.forEach((f:any)=>d.append("files",f));d.append("output_format",format);d.append("quality",String(quality));if(width&&height){d.append("width",width);d.append("height",height);}await run("/api/convert",d,"converted_images.zip");}
- async function organize(e: any){e.preventDefault();if(!excel[0]||!archive[0])return setNotice({type:"error",text:"Choose an Excel workbook and an images ZIP archive."});const d=new FormData();d.append("excel",excel[0]);d.append("image_archive",archive[0]);d.append("mode",mode);await run("/api/organize",d,"organized_images.zip");}
- function exportPpt(e){e.preventDefault();if(!ppts.length)return setNotice({type:"error",text:"Choose at least one PowerPoint file."});const d=new FormData();ppts.forEach(f=>d.append("files",f));d.append("export_jpg",String(jpg));d.append("export_png",String(png));d.append("export_webp",String(webp));d.append("quality",String(pq));run("/api/ppt-export",d,"powerpoint_exports.zip")}
- function nav(id){setPage(id);setMobile(false);setNotice(null)}
- return <div className="app-shell">{mobile&&<button className="scrim" onClick={()=>setMobile(false)}/>}<aside className={"sidebar "+(mobile?"open":"")}><div className="brand"><div className="brand-mark">L<span>.</span></div><div><strong>LOVENEET</strong><small>BUSINESS SUITE</small></div><button className="mobile-close" onClick={()=>setMobile(false)}><X size={18}/></button></div><div className="nav-label">WORKSPACE</div><nav>{displayTools.map(t=><button key={t.id} className={"nav-item "+(page===t.id?"active":"")} onClick={()=>nav(t.id)}><t.icon size={18}/><span>{t.name}</span></button>)}</nav><div className="auth-side-actions">{user.role==="super_admin"?<button className={"nav-item "+(page==="admin"?"active":"")} onClick={()=>nav("admin")}><ShieldCheck size={18}/><span>Super Admin</span></button>:user.role==="company_admin"?<button className={"nav-item "+(page==="company"?"active":"")} onClick={()=>nav("company")}><Building2 size={18}/><span>Company Account</span></button>:<button className={"nav-item "+(page==="company"?"active":"")} onClick={()=>nav("company")}><KeyRound size={18}/><span>My Account</span></button>}<button className="nav-item" onClick={onLogout}><LogOut size={18}/><span>Sign out · {user.full_name}</span></button></div><div className="sidebar-bottom"><div className="secure-note"><Sparkles size={16}/><div><strong>Made for your workflow</strong><small>Web edition · local server</small></div></div><button className="nav-item" onClick={()=>setShowGuideModal(true)}><BookOpen size={18}/><span>How to Use (Guide)</span></button>
-<button className="nav-item" onClick={openSettings}><Settings size={18}/><span>Settings & Database</span></button><div className="version">WEB EDITION · 1.1</div></div></aside>
- <main className="main-area"><header className="topbar"><button className="mobile-menu" onClick={()=>setMobile(true)}><Menu size={20}/></button><div className="breadcrumb">Loveneet Suite <span>/</span> <strong>{active.name}</strong></div>{isDesktop() ? (
-  <div className={"top-status " + (isOnline ? "online" : "offline")}>
-    <span className={"status-dot " + (isOnline ? "online" : "offline")}/>
-    {isOnline ? "Desktop · Online" : "Desktop · Offline (Local Mode)"}
-  </div>
-) : (
-  <div className={"top-status " + (isOnline ? "" : "offline")}>
-    <span className={"status-dot " + (isOnline ? "" : "offline")}/>
-    {isOnline ? "Web workspace" : "Web (Offline)"}
-  </div>
-)}</header><div className="page-wrap"><div className="page-heading"><div><div className="eyebrow">YOUR WORKSPACE</div><h1>{page==="dashboard"?"Good work starts here.":active.name}</h1><p>{page==="dashboard"?"Your product, purchasing and presentation tools, together in one place.":"Upload files, choose settings, and download your results."}</p></div><div style={{display:"flex",alignItems:"center",gap:10}}><button type="button" className="help-guide-btn" onClick={()=>setShowGuideModal(true)} title="How to Use & Documentation"><HelpCircle size={16}/><span>How to Use</span></button><div className="heading-mark"><Sparkles size={22}/></div></div></div>
- {notice&&<div className={"notice "+notice.type}><span>{notice.type==="success"?<CheckCircle2 size={19}/>:<AlertCircle size={19}/>}</span><p>{notice.text}</p><button onClick={()=>setNotice(null)}><X size={16}/></button></div>}
- {isDesktop() && (updateState?.status === "available" || updateState?.status === "downloaded") && (
-   <div className="notice info" style={{background:"#1e1b4b",border:"1px solid #4338ca",display:"flex",alignItems:"center",gap:10}}>
-     <Sparkles size={18} color="#818cf8"/>
-     <p style={{margin:0,flex:1}}>
-       {updateState.status === "available"
-         ? `A new desktop version (v${updateState.latestVersion}) is available!`
-         : `Update v${updateState.latestVersion} has been downloaded and is ready to install.`}
-     </p>
-     {updateState.status === "available" ? (
-       <button type="button" className="collector-btn-primary" style={{padding:"4px 10px",fontSize:12}} onClick={openSettings}>View in Settings</button>
-     ) : (
-       <button type="button" className="collector-btn-primary" style={{padding:"4px 10px",fontSize:12,background:"#16a34a"}} onClick={handleInstallAndRestart}>Restart & Update</button>
-     )}
-   </div>
- )}
- {page==="admin"&&user.role==="super_admin"&&<AdminConsole/>}{page==="company"&&user.role!=="super_admin"&&<CompanyConsole user={user}/ >}{page==="pdf-studio"&&<PdfStudioTool allowedTools={authTools.filter((x:any)=>x.allowed).map((x:any)=>x.id)}/>}{page==="pdf-excel"&&<PdfExcelTool/>}{page==="excel-ppt"&&<ExcelToPptTool/>}{page==="ppt-excel"&&<PptExcelTool/>}{page==="collector"&&<FileCollectorTool/>}
- {page==="dashboard"&&<><section className="welcome-card"><div><div className="welcome-pill"><span className="status-dot"/> WORKSPACE READY</div><h2>From product files<br/>to <em>presentation-ready.</em></h2><p>Choose a tool to start. Files upload only when you run a task.</p><button className="primary-btn" onClick={()=>nav("convert")}>Convert PDF & images <Images size={17}/></button></div><div className="art-orbit"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="orbit-core"><Images size={42}/></div><div className="float-chip chip-one"><FileSpreadsheet size={17}/></div><div className="float-chip chip-two"><Presentation size={17}/></div><div className="float-chip chip-three"><FolderTree size={17}/></div></div></section><div className="section-head"><div><h2>Tools</h2><p>Choose a workflow to get started</p></div><span className="tool-count">{displayTools.length-1} TOOLS</span></div><section className="tool-grid">{displayTools.filter(t=>t.id!=="dashboard").map((t,i)=><button className="tool-card" key={t.id} onClick={()=>nav(t.id)}><div className={"tool-icon tone-"+(i%3)}><t.icon size={22}/></div><span className="card-arrow">↗</span><h3>{t.name}</h3><p>{({"pdf-studio":"33 PDF tools with local-only document processing","convert":"Convert PDF documents & images to JPG, PNG, WEBP, BMP, or TIFF with smart compression","organize":"Organize images using Excel product data","ppt":"Export presentation slides as images","pdf-excel":"Extract purchase-order and quotation rows into a 27-column Excel template","excel-ppt":"Generate product catalogue slides from Excel data and embedded images","ppt-excel":"Extract presentation text, tables and images into a custom Excel workbook","collector":"Flatten nested folders and collect files with subfolder prefix naming"} as Record<string,string>)[t.id]}</p><span className="open-tool">Open tool →</span></button>)}</section><div className="privacy-foot"><span><CheckCircle2 size={16}/> PDF extraction runs locally in your browser</span><span>LOVENEET SUITE</span></div></>}
- {page==="convert"&&<ImageConverterTool/>}
- {page==="organize"&&<form className="workspace-grid" onSubmit={organize}><section className="panel"><div className="panel-title"><span className="step">01</span><div><h2>Product spreadsheet</h2><p>Upload your Excel product data and image paths.</p></div></div>{picker("Choose Excel workbook",".xlsx,.xlsm",false,excel,setExcel,"XLSX or XLSM")}</section><section className="panel"><div className="panel-title"><span className="step">02</span><div><h2>Source images archive</h2><p>Zip your source image folder before uploading.</p></div></div>{picker("Choose images ZIP",".zip,application/zip",false,archive,setArchive,"Image filenames must match paths in Excel")}</section><section className="panel full-panel"><div className="panel-title"><span className="step">03</span><div><h2>Folder structure</h2><p>Select the sorting strategy.</p></div></div><div className="mode-options">{[["1","Nested folders","Use Excel columns G to Q."],["2","KEEP / DELETE + collection","Sort into KEEP or DELETE, then collection."],["3","KEEP / DELETE + custom levels","Sort into KEEP or DELETE, then column H."]].map(m=><label key={m[0]} className={"mode-option "+(mode===m[0]?"selected":"")}><input type="radio" value={m[0]} checked={mode===m[0]} onChange={e=>setMode(e.target.value)}/><span className="radio-dot"/><span><strong>{m[1]}</strong><small>{m[2]}</small></span></label>)}</div><div className="hint-box">This first migration uses the desktop app’s default Excel column mapping. Images are copied into folders and packaged for download; originals are not deleted.</div></section><div className="action-bar"><span>Output is a downloadable ZIP</span><button className="primary-btn" disabled={busy}>{busy?"Organizing…":"Organize & download ZIP"} <Download size={17}/></button></div></form>}
- {page==="ppt"&&<form className="workspace-grid" onSubmit={exportPpt}><section className="panel"><div className="panel-title"><span className="step">01</span><div><h2>Choose presentations</h2><p>Upload PowerPoint files.</p></div></div>{picker("Choose PowerPoint files",".ppt,.pptx",true,ppts,setPpts,"PPT / PPTX · LibreOffice required on server")}</section><section className="panel"><div className="panel-title"><span className="step">02</span><div><h2>Export formats</h2><p>Select output formats.</p></div></div><div className="check-options"><label><input type="checkbox" checked={jpg} onChange={e=>setJpg(e.target.checked)}/> High-quality JPG</label><label><input type="checkbox" checked={png} onChange={e=>setPng(e.target.checked)}/> PNG</label><label><input type="checkbox" checked={webp} onChange={e=>setWebp(e.target.checked)}/> WEBP</label></div>{field("WEBP quality",<div className="range-line"><input type="range" min="10" max="100" value={pq} onChange={e=>setPq(+e.target.value)}/><strong>{pq}%</strong></div>)}<div className="hint-box">Slide rendering runs on the server using LibreOffice and PyMuPDF. Text before a “|” may be used as a filename.</div></section><div className="action-bar"><span>{ppts.length} presentation(s) selected</span><button className="primary-btn" disabled={busy}>{busy?"Exporting…":"Export slides & download ZIP"} <Download size={17}/></button></div></form>}
- <footer className="footer">
-  <span>Loveneet Suite · {isDesktop() ? "Windows Desktop Edition" : "Web Edition"}</span>
-  <span>Signed in as {user.email} · {user.role.replace("_"," ")}</span>
-</footer>
-{showSettingsModal && (
-  <div className="collector-modal-backdrop" onClick={()=>setShowSettingsModal(false)}>
-    <div className="collector-modal" style={{maxWidth:540}} onClick={e=>e.stopPropagation()}>
-      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-        <h3><Settings size={20} color="#38bdf8"/> Application Settings & Local Database</h3>
-        <button type="button" onClick={()=>setShowSettingsModal(false)} style={{background:"none",border:"none",color:"#94a3b8",cursor:"pointer"}}><X size={18}/></button>
-      </div>
-      <div style={{fontSize:13,color:"#cbd5e1",display:"flex",flexDirection:"column",gap:12}}>
-        <div style={{background:"#141e33",border:"1px solid #1e293b",borderRadius:8,padding:12}}>
-          <strong>Platform Runtime:</strong> {isDesktop() ? "Windows Desktop Application (Electron + SQLite)" : "Web Browser (Vercel)"}
-          <br/>
-          <strong>Connectivity Status:</strong> {isOnline ? "Online — Connected" : "Offline — Local Mode"}
+function WorkspaceApp({ user, onLogout, onSessionExpired }: { user: any; onLogout: () => void; onSessionExpired: () => void }) {
+  const [page, setPage] = useState("dashboard"), [mobile, setMobile] = useState(false), [busy, setBusy] = useState(false), [notice, setNotice] = useState<any>(null);
+  const [allowedTools, setAllowedTools] = useState<string[] | null>(null);
+  const [toolLabels, setToolLabels] = useState<Record<string, string>>({});
+  const [lanSyncTick, setLanSyncTick] = useState(0);
+  const [lanBanner, setLanBanner] = useState<string>("");
+  const [health, setHealth] = useState<ServerHealthSnapshot | null>(null);
+  const [serverUrlInput, setServerUrlInput] = useState(getConfiguredServerUrl());
+  const [isOnline, setIsOnline] = useState(typeof navigator !== "undefined" ? navigator.onLine : true);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [showGuideModal, setShowGuideModal] = useState(false);
+  const [dbStats, setDbStats] = useState<any>(null);
+  const [updateState, setUpdateState] = useState<UpdateStatus | null>(null);
+  const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
+
+  const isAdminUser = user?.role === "super_admin" || user?.role === "admin";
+  const isManagerUser = user?.role === "company_admin" || user?.role === "manager";
+
+  const refreshTools = () => {
+    call("/api/auth/tools").then((d) => {
+      const list = d?.tools || [];
+      const labels: Record<string, string> = {};
+      const allowed: string[] = [];
+      list.forEach((x: any) => {
+        labels[x.id] = x.name;
+        if (x.allowed) allowed.push(x.id);
+      });
+      setToolLabels(labels);
+      setAllowedTools(allowed);
+    }).catch(() => {});
+  };
+
+  React.useEffect(() => {
+    const onOn = () => setIsOnline(true), onOff = () => setIsOnline(false);
+    window.addEventListener("online", onOn);
+    window.addEventListener("offline", onOff);
+    refreshTools();
+    fetchServerHealth().then(setHealth);
+
+    const healthTimer = window.setInterval(() => {
+      fetchServerHealth().then(setHealth);
+    }, 15000);
+
+    let ws: WebSocket | null = null;
+    let wsRetryTimer: number | null = null;
+    let stopped = false;
+
+    const connectWs = () => {
+      const url = wsSyncUrl();
+      if (!url || stopped) return;
+      try {
+        ws = new WebSocket(url);
+        ws.onmessage = (ev) => {
+          try {
+            const payload = JSON.parse(ev.data);
+            if (payload?.type === "sync_event") {
+              setLanSyncTick((t) => t + 1);
+              setLanBanner(`LAN Update: ${payload.entity} ${payload.action} by ${payload.actor || "another user"}`);
+              if (payload.entity === "settings" || payload.entity === "companies") refreshTools();
+            }
+          } catch {}
+        };
+        ws.onclose = (ev) => {
+          if (ev.code === 4401) {
+            onSessionExpired();
+            return;
+          }
+          if (!stopped) wsRetryTimer = window.setTimeout(connectWs, 5000);
+        };
+      } catch {}
+    };
+    connectWs();
+
+    updateService.getStatus().then(setUpdateState);
+    const unsub = updateService.onStatusChange((s) => setUpdateState(s));
+    return () => {
+      stopped = true;
+      window.removeEventListener("online", onOn);
+      window.removeEventListener("offline", onOff);
+      window.clearInterval(healthTimer);
+      if (wsRetryTimer) window.clearTimeout(wsRetryTimer);
+      try { ws?.close(); } catch {}
+      unsub();
+    };
+  }, []);
+
+  const displayTools = useMemo(() => {
+    return tools
+      .filter((t) => t.id === "dashboard" || t.id === "files" || isAdminUser || !allowedTools || allowedTools.includes(t.id))
+      .map((t) => ({ ...t, name: toolLabels[t.id] || t.name }));
+  }, [allowedTools, toolLabels, isAdminUser]);
+
+  const openSettings = async () => {
+    const [stats, h, u] = await Promise.all([
+      storageAdapter.getStats(),
+      fetchServerHealth(),
+      updateService.getStatus(),
+    ]);
+    setDbStats(stats);
+    setHealth(h);
+    setUpdateState(u);
+    setShowSettingsModal(true);
+  };
+
+  const handleCheckForUpdates = async () => {
+    setIsCheckingUpdate(true);
+    await updateService.checkForUpdates();
+    setIsCheckingUpdate(false);
+    const updated = await updateService.getStatus();
+    setUpdateState(updated);
+    if (updated.status === "available") setNotice({ type: "success", text: `Update v${updated.latestVersion} is available!` });
+    else if (updated.status === "not-available") setNotice({ type: "success", text: "Loveneet Suite is up to date." });
+    else if (updated.status === "error") setNotice({ type: "error", text: `Update check error: ${updated.error || "Offline"}` });
+  };
+
+  const handleDownloadUpdate = async () => {
+    const res = await updateService.downloadUpdate();
+    if (!res.success && res.error) setNotice({ type: "error", text: `Download failed: ${res.error}` });
+  };
+
+  const handleInstallAndRestart = () => {
+    if (window.confirm("Loveneet Suite will restart to finish installing this update. Are you ready to proceed?")) {
+      updateService.quitAndInstall();
+    }
+  };
+
+  const handleBackup = async () => {
+    const res = await storageAdapter.backupDatabase();
+    if (res.success) setNotice({ type: "success", text: "Local backup saved." });
+  };
+
+  const handleRestore = async () => {
+    const res = await storageAdapter.restoreDatabase();
+    if (res.success) {
+      setDbStats(await storageAdapter.getStats());
+      setNotice({ type: "success", text: "Database restored successfully." });
+    }
+  };
+
+  const [images, setImages] = useState([]), [format, setFormat] = useState("jpg"), [quality, setQuality] = useState(90), [width, setWidth] = useState(""), [height, setHeight] = useState("");
+  const [excel, setExcel] = useState([]), [archive, setArchive] = useState([]), [mode, setMode] = useState("2");
+  const [ppts, setPpts] = useState([]), [jpg, setJpg] = useState(true), [png, setPng] = useState(false), [webp, setWebp] = useState(true), [pq, setPq] = useState(95);
+  const active = displayTools.find((t) => t.id === page) || (page === "admin" ? { id: "admin", name: "Administrator Console" } : page === "account" ? { id: "account", name: isManagerUser ? "Team & Account" : "My Account" } : displayTools[0]);
+
+  function picker(label: string, accept: string, multiple: boolean, files: any[], onChange: any, hint: string) {
+    return <label className="dropzone"><input type="file" accept={accept} multiple={multiple} onChange={(e) => onChange(Array.from(e.target.files || []))} /><span className="upload-icon"><Upload size={20} /></span><strong>{label}</strong><span className="muted">{files.length ? files.map((f) => f.name).join(" · ") : "Click to browse your device"}</span><small>{hint}</small></label>;
+  }
+  function field(label: string, child: any) { return <label className="field"><span>{label}</span>{child}</label>; }
+
+  async function run(path: string, data: FormData, filename: string) {
+    setBusy(true); setNotice(null);
+    try {
+      const csrf = getCsrfToken();
+      const headers: Record<string, string> = { "X-Idempotency-Key": makeIdempotencyKey() };
+      if (csrf) headers["X-CSRF-Token"] = csrf;
+      const res = await fetch(apiUrl(path), { method: "POST", body: data, credentials: "include", headers });
+      if (res.status === 401) {
+        onSessionExpired();
+        throw Error("Your session has expired. Please sign in again (your selected files remain preserved).");
+      }
+      if (!res.ok) {
+        let msg = "Request failed (" + res.status + ")";
+        try { msg = (await res.json()).detail || msg; } catch {}
+        throw Error(msg);
+      }
+      const blob = await res.blob(), url = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setNotice({ type: "success", text: "Finished. Your ZIP download has started." });
+    } catch (e: any) {
+      setNotice({ type: "error", text: e.message || "Request failed" });
+    } finally { setBusy(false); }
+  }
+
+  async function convert(e: any) { e.preventDefault(); if (!images.length) return setNotice({ type: "error", text: "Choose at least one image." }); if (Boolean(width) !== Boolean(height)) return setNotice({ type: "error", text: "Enter both resize dimensions or leave both empty." }); const d = new FormData(); images.forEach((f: any) => d.append("files", f)); d.append("output_format", format); d.append("quality", String(quality)); if (width && height) { d.append("width", width); d.append("height", height); } await run("/api/convert", d, "converted_images.zip"); }
+  async function organize(e: any) { e.preventDefault(); if (!excel[0] || !archive[0]) return setNotice({ type: "error", text: "Choose an Excel workbook and an images ZIP archive." }); const d = new FormData(); d.append("excel", excel[0]); d.append("image_archive", archive[0]); d.append("mode", mode); await run("/api/organize", d, "organized_images.zip"); }
+  function exportPpt(e: any) { e.preventDefault(); if (!ppts.length) return setNotice({ type: "error", text: "Choose at least one PowerPoint file." }); const d = new FormData(); ppts.forEach((f) => d.append("files", f)); d.append("export_jpg", String(jpg)); d.append("export_png", String(png)); d.append("export_webp", String(webp)); d.append("quality", String(pq)); run("/api/ppt-export", d, "powerpoint_exports.zip"); }
+  function nav(id: string) { setPage(id); setMobile(false); setNotice(null); }
+
+  const serverIssue = health && !health.ok;
+  const statusLabel = health?.issueKind === "DATABASE_UNAVAILABLE"
+    ? "LAN Server Online · DB Unavailable"
+    : health?.issueKind === "SERVER_UNREACHABLE"
+    ? "Central LAN Server Unreachable"
+    : isOnline
+    ? "Office LAN Server Connected"
+    : "Office LAN Mode (No Internet Required)";
+
+  return (
+    <div className="app-shell">
+      {mobile && <button className="scrim" onClick={() => setMobile(false)} />}
+      <aside className={"sidebar " + (mobile ? "open" : "")}>
+        <div className="brand">
+          <div className="brand-mark">L<span>.</span></div>
+          <div><strong>LOVENEET</strong><small>OFFLINE LAN SUITE</small></div>
+          <button className="mobile-close" onClick={() => setMobile(false)}><X size={18} /></button>
         </div>
-        {dbStats && (
-          <div style={{background:"#141e33",border:"1px solid #1e293b",borderRadius:8,padding:12}}>
-            <strong>Local SQLite Database:</strong>
-            <div style={{fontSize:11.5,color:"#94a3b8",fontFamily:"monospace",marginTop:4,wordBreak:"break-all"}}>
-              {dbStats.path || dbStats.storageType}
-            </div>
-            {dbStats.tables && (
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,marginTop:8,fontSize:12}}>
-                {Object.entries(dbStats.tables).map(([t,c])=>(
-                  <div key={t} style={{color:"#94a3b8"}}>• {t}: <strong style={{color:"#f8fafc"}}>{String(c)}</strong></div>
-                ))}
-              </div>
+        <div className="nav-label">WORKSPACE</div>
+        <nav>
+          {displayTools.map((t) => (
+            <button key={t.id} className={"nav-item " + (page === t.id ? "active" : "")} onClick={() => nav(t.id)}>
+              <t.icon size={18} /><span>{t.name}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="sidebar-bottom">
+          <div className="auth-side-actions">
+            {isAdminUser && (
+              <button className={"nav-item " + (page === "admin" ? "active" : "")} onClick={() => nav("admin")}>
+                <ShieldCheck size={18} /><span>Admin & Backups</span>
+              </button>
             )}
+            <button className={"nav-item " + (page === "account" ? "active" : "")} onClick={() => nav("account")}>
+              <Building2 size={18} /><span>{isManagerUser ? "Team & Account" : "My Account"}</span>
+            </button>
+            <button className="nav-item" onClick={onLogout}>
+              <LogOut size={18} /><span>Sign Out</span>
+            </button>
           </div>
-        )}
-        <div style={{background:"#141e33",border:"1px solid #1e293b",borderRadius:8,padding:12}}>
-          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
-            <strong><Sparkles size={16} color="#38bdf8"/> Desktop Software Updates</strong>
-            <span style={{fontSize:11,color:"#94a3b8"}}>
-              {isDesktop() ? `Desktop v${updateState?.currentVersion || "1.1.0"}` : "Web v1.1.0"}
-            </span>
-          </div>
-
-          {!isOnline && (
-            <div style={{background:"#2e1065",color:"#e9d5ff",padding:"6px 10px",borderRadius:6,fontSize:12,marginBottom:8,display:"flex",alignItems:"center",gap:6}}>
-              <AlertCircle size={14}/> Offline — Connect to internet to check for software updates.
+          <div className="secure-note">
+            <Sparkles size={16} />
+            <div>
+              <strong>{user.full_name}</strong>
+              <small>{user.role} · {user.company?.name || "Office Server"}</small>
             </div>
-          )}
-
-          <div style={{fontSize:12,color:"#cbd5e1",display:"flex",flexDirection:"column",gap:3,marginBottom:10}}>
-            <div>Current Version: <strong>{updateState?.currentVersion || "1.1.0"}</strong></div>
-            <div>Latest Release: <strong style={{color:updateState?.status==="available"?"#38bdf8":"#f8fafc"}}>{updateState?.latestVersion ? `v${updateState.latestVersion}` : "Up to date"}</strong></div>
-            {updateState?.lastChecked && (
-              <div style={{fontSize:11,color:"#94a3b8"}}>
-                Last checked: {new Date(updateState.lastChecked).toLocaleTimeString()}
-              </div>
-            )}
           </div>
-
-          {updateState?.status === "downloading" && updateState.progress && (
-            <div style={{marginBottom:10}}>
-              <div style={{display:"flex",justifyContent:"space-between",fontSize:11,color:"#94a3b8",marginBottom:4}}>
-                <span>Downloading update: {updateState.progress.percent}%</span>
-                <span>{Math.round((updateState.progress.transferred || 0)/(1024*1024))}MB / {Math.round((updateState.progress.total || 0)/(1024*1024))}MB</span>
-              </div>
-              <div style={{width:"100%",height:6,background:"#0f172a",borderRadius:3,overflow:"hidden"}}>
-                <div style={{width:`${updateState.progress.percent}%`,height:"100%",background:"#38bdf8",transition:"width 0.3s"}}/>
-              </div>
-            </div>
-          )}
-
-          {updateState?.status === "error" && (
-            <div style={{background:"#450a0a",color:"#fca5a5",padding:"6px 10px",borderRadius:6,fontSize:12,marginBottom:8}}>
-              Update status: {updateState.error}
-            </div>
-          )}
-
-          <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap",marginTop:4}}>
-            {isDesktop() ? (
-              <>
-                {updateState?.status === "available" && (
-                  <button type="button" className="collector-btn-primary" onClick={handleDownloadUpdate}>
-                    <Download size={14}/> Download Update v{updateState.latestVersion}
-                  </button>
-                )}
-                {updateState?.status === "downloaded" && (
-                  <button type="button" className="collector-btn-primary" style={{background:"#16a34a"}} onClick={handleInstallAndRestart}>
-                    <RefreshCw size={14}/> Install & Restart App
-                  </button>
-                )}
-                {(updateState?.status === "idle" || updateState?.status === "not-available" || updateState?.status === "error") && (
-                  <button type="button" className="collector-btn-secondary" disabled={isCheckingUpdate || !isOnline} onClick={handleCheckForUpdates}>
-                    <RefreshCw size={14} className={isCheckingUpdate ? "spin" : ""}/> {isCheckingUpdate ? "Checking..." : "Check for Updates"}
-                  </button>
-                )}
-                {updateState?.status === "error" && (
-                  <button type="button" className="collector-btn-secondary" onClick={handleCheckForUpdates}>
-                    Retry
-                  </button>
-                )}
-              </>
-            ) : (
-              <div style={{fontSize:12,color:"#94a3b8"}}>
-                Web version is automatically continuously updated on Vercel.
-              </div>
-            )}
-            <a
-              href="https://github.com/loveneeta/LoveneetSuite/releases/latest"
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{fontSize:11.5,color:"#38bdf8",textDecoration:"none",marginLeft:"auto"}}
-            >
-              Manual Download ↗
-            </a>
-          </div>
+          <button className="nav-item" onClick={() => setShowGuideModal(true)}><BookOpen size={18} /><span>How to Use (Guide)</span></button>
+          <button className="nav-item" onClick={openSettings}><Settings size={18} /><span>Server & Settings</span></button>
+          <div className="version">OFFLINE LAN EDITION · 2.0</div>
         </div>
-        <div style={{display:"flex",gap:10,marginTop:6}}>
-          {isDesktop() && (
+      </aside>
+      <main className="main-area">
+        <header className="topbar">
+          <button className="mobile-menu" onClick={() => setMobile(true)}><Menu size={20} /></button>
+          <div className="breadcrumb">Loveneet Suite <span>/</span> <strong>{active.name}</strong></div>
+          <div className={"top-status " + (serverIssue ? "offline" : "online")}>
+            <span className={"status-dot " + (serverIssue ? "offline" : "online")} />
+            {statusLabel}
+          </div>
+        </header>
+        <div className="page-wrap">
+          {health?.issueKind === "SERVER_UNREACHABLE" && (
+            <div className="notice error">
+              <span><WifiOff size={18} /></span>
+              <p>Cannot reach the central LoveneetSuite LAN server ({getServerBaseUrl() || window.location.host}). Unsaved edits remain preserved here — check office Wi-Fi/LAN or server startup.</p>
+              <button onClick={() => fetchServerHealth().then(setHealth)}><RefreshCw size={15} /></button>
+            </div>
+          )}
+          {health?.issueKind === "DATABASE_UNAVAILABLE" && (
+            <div className="notice error">
+              <span><AlertTriangle size={18} /></span>
+              <p>LAN server is running, but PostgreSQL database is unavailable ({health.error || "Check CHECK_SERVER_STATUS.bat"}).</p>
+              <button onClick={() => fetchServerHealth().then(setHealth)}><RefreshCw size={15} /></button>
+            </div>
+          )}
+          {lanBanner && (
+            <div className="notice info">
+              <span><Wifi size={16} /></span>
+              <p>{lanBanner}</p>
+              <button onClick={() => setLanBanner("")}><X size={15} /></button>
+            </div>
+          )}
+
+          <div className="page-heading">
+            <div>
+              <div className="eyebrow">CENTRAL OFFICE WORKSPACE</div>
+              <h1>{page === "dashboard" ? `Welcome, ${user.full_name}.` : active.name}</h1>
+              <p>{page === "dashboard" ? "All tools, files and authentication run on your central office server without internet." : "Operations run directly on your office LAN server."}</p>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <button type="button" className="help-guide-btn" onClick={() => setShowGuideModal(true)} title="How to Use & Documentation"><HelpCircle size={16} /><span>How to Use</span></button>
+              <div className="heading-mark"><Sparkles size={22} /></div>
+            </div>
+          </div>
+          {notice && <div className={"notice " + notice.type}><span>{notice.type === "success" ? <CheckCircle2 size={19} /> : <AlertCircle size={19} />}</span><p>{notice.text}</p><button onClick={() => setNotice(null)}><X size={16} /></button></div>}
+
+          {page === "admin" && isAdminUser && <AdminConsole lanSyncTick={lanSyncTick} />}
+          {page === "account" && <CompanyConsole user={user} />}
+          {page === "files" && <ServerFilesTool lanSyncTick={lanSyncTick} />}
+          {page === "image-extractor" && <ImageExtractorTool />}
+          {page === "pdf-studio" && <PdfStudioTool allowedTools={isAdminUser ? undefined : allowedTools?.filter((t) => t.startsWith("pdf:"))} />}
+          {page === "pdf-excel" && <PdfExcelTool />}
+          {page === "excel-ppt" && <ExcelToPptTool />}
+          {page === "ppt-excel" && <PptExcelTool />}
+          {page === "collector" && <FileCollectorTool />}
+          {page === "dashboard" && (
             <>
-              <button type="button" className="collector-btn-secondary" onClick={handleBackup}><Download size={15}/> Backup Database</button>
-              <button type="button" className="collector-btn-secondary" onClick={handleRestore}><Upload size={15}/> Restore Database</button>
+              <section className="welcome-card">
+                <div>
+                  <div className="welcome-pill"><span className="status-dot" /> CENTRAL LAN SERVER · {health?.lanUrl || window.location.origin}</div>
+                  <h2>100% Offline.<br /><em>Always connected on LAN.</em></h2>
+                  <p>Central PostgreSQL storage, encrypted sessions, and document utilities ready for your office team.</p>
+                  <button className="primary-btn" onClick={() => nav("image-extractor")}>Open Image Extractor Pro <Images size={17} /></button>
+                </div>
+                <div className="art-orbit"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="orbit-core"><Images size={42} /></div><div className="float-chip chip-one"><FileSpreadsheet size={17} /></div><div className="float-chip chip-two"><Presentation size={17} /></div><div className="float-chip chip-three"><FolderTree size={17} /></div></div>
+              </section>
+              <div className="section-head"><div><h2>Tools</h2><p>Choose a workflow to get started</p></div><span className="tool-count">{displayTools.length - 1} TOOLS</span></div>
+              <section className="tool-grid">
+                {displayTools.filter((t) => t.id !== "dashboard").map((t, i) => (
+                  <button className="tool-card" key={t.id} onClick={() => nav(t.id)}>
+                    <div className={"tool-icon tone-" + (i % 3)}><t.icon size={22} /></div>
+                    <span className="card-arrow">↗</span>
+                    <h3>{t.name}</h3>
+                    <p>{({
+                      "image-extractor": "Extract highest-quality original embedded images directly from Excel catalogues & PowerPoint presentations",
+                      "files": "Shared central office file vault for Documents, Product Images, Customer Files, Reports & Exports",
+                      "pdf-studio": "PDF tools running locally on your office server without cloud uploads",
+                      "convert": "Convert PDF documents & images to JPG, PNG, WEBP, BMP, or TIFF locally",
+                      "organize": "Organize images using Excel product data",
+                      "ppt": "Export presentation slides as images",
+                      "pdf-excel": "Extract purchase-order and quotation rows into a 27-column Excel template with offline OCR",
+                      "excel-ppt": "Generate product catalogue slides from Excel data and embedded images",
+                      "ppt-excel": "Extract presentation text, tables and images into a custom Excel workbook",
+                      "collector": "Flatten nested folders and collect files with subfolder prefix naming",
+                    } as Record<string, string>)[t.id]}</p>
+                    <span className="open-tool">Open tool →</span>
+                  </button>
+                ))}
+              </section>
+              <div className="privacy-foot"><span><CheckCircle2 size={16} /> Offline-first execution — zero cloud dependency</span><span>LOVENEET SUITE LAN</span></div>
             </>
           )}
-          <button type="button" className="collector-btn-primary" style={{marginLeft:"auto"}} onClick={()=>setShowSettingsModal(false)}>Close</button>
+          {page === "convert" && <ImageConverterTool />}
+          {page === "organize" && <form className="workspace-grid" onSubmit={organize}><section className="panel"><div className="panel-title"><span className="step">01</span><div><h2>Product spreadsheet</h2><p>Upload your Excel product data and image paths.</p></div></div>{picker("Choose Excel workbook", ".xlsx,.xlsm", false, excel, setExcel, "XLSX or XLSM")}</section><section className="panel"><div className="panel-title"><span className="step">02</span><div><h2>Source images archive</h2><p>Zip your source image folder before uploading.</p></div></div>{picker("Choose images ZIP", ".zip,application/zip", false, archive, setArchive, "Image filenames must match paths in Excel")}</section><section className="panel full-panel"><div className="panel-title"><span className="step">03</span><div><h2>Folder structure</h2><p>Select the sorting strategy.</p></div></div><div className="mode-options">{[["1", "Nested folders", "Use Excel columns G to Q."], ["2", "KEEP / DELETE + collection", "Sort into KEEP or DELETE, then collection."], ["3", "KEEP / DELETE + custom levels", "Sort into KEEP or DELETE, then column H."]].map((m) => <label key={m[0]} className={"mode-option " + (mode === m[0] ? "selected" : "")}><input type="radio" value={m[0]} checked={mode === m[0]} onChange={(e) => setMode(e.target.value)} /><span className="radio-dot" /><span><strong>{m[1]}</strong><small>{m[2]}</small></span></label>)}</div><div className="hint-box">Originals are preserved safely.</div></section><div className="action-bar"><span>Output is a downloadable ZIP</span><button className="primary-btn" disabled={busy}>{busy ? "Organizing…" : "Organize & download ZIP"} <Download size={17} /></button></div></form>}
+          {page === "ppt" && <form className="workspace-grid" onSubmit={exportPpt}><section className="panel"><div className="panel-title"><span className="step">01</span><div><h2>Choose presentations</h2><p>Upload PowerPoint files.</p></div></div>{picker("Choose PowerPoint files", ".ppt,.pptx", true, ppts, setPpts, "PPT / PPTX · LibreOffice required on server")}</section><section className="panel"><div className="panel-title"><span className="step">02</span><div><h2>Export formats</h2><p>Select output formats.</p></div></div><div className="check-options"><label><input type="checkbox" checked={jpg} onChange={(e) => setJpg(e.target.checked)} /> High-quality JPG</label><label><input type="checkbox" checked={png} onChange={(e) => setPng(e.target.checked)} /> PNG</label><label><input type="checkbox" checked={webp} onChange={(e) => setWebp(e.target.checked)} /> WEBP</label></div>{field("WEBP quality", <div className="range-line"><input type="range" min="10" max="100" value={pq} onChange={(e) => setPq(+e.target.value)} /><strong>{pq}%</strong></div>)}<div className="hint-box">Slide rendering runs on the central office server.</div></section><div className="action-bar"><span>{ppts.length} presentation(s) selected</span><button className="primary-btn" disabled={busy}>{busy ? "Exporting…" : "Export slides & download ZIP"} <Download size={17} /></button></div></form>}
+
+          <footer className="footer">
+            <span>Loveneet Suite · {isDesktop() ? "Desktop LAN Client" : "Office LAN Web Edition"}</span>
+            <span>{health?.lanUrl ? `Central Server: ${health.lanUrl}` : "Local Office Host"}</span>
+          </footer>
+
+          {showSettingsModal && (
+            <div className="collector-modal-backdrop" onClick={() => setShowSettingsModal(false)}>
+              <div className="collector-modal" style={{ maxWidth: 580 }} onClick={(e) => e.stopPropagation()}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <h3><Settings size={20} color="#38bdf8" /> Server Connection, Database & Settings</h3>
+                  <button type="button" onClick={() => setShowSettingsModal(false)} style={{ background: "none", border: "none", color: "#94a3b8", cursor: "pointer" }}><X size={18} /></button>
+                </div>
+                <div style={{ fontSize: 13, color: "#cbd5e1", display: "flex", flexDirection: "column", gap: 12 }}>
+                  <div style={{ background: "#141e33", border: "1px solid #1e293b", borderRadius: 8, padding: 12 }}>
+                    <strong>Central Server Access URL (Share with Office PCs):</strong>
+                    <div style={{ fontFamily: "monospace", color: "#6ee7b7", marginTop: 4 }}>{health?.lanUrl || window.location.origin}</div>
+                    <div style={{ fontSize: 12, marginTop: 6 }}>
+                      <strong>Database Engine:</strong> {health?.databaseBackend || "postgresql"} ({health?.databaseConnected ? "Connected" : "Unavailable"})<br />
+                      <strong>Server Data Folder:</strong> <code>{health?.dataDir || "LoveneetSuite_Data"}</code><br />
+                      <strong>Active LAN Clients:</strong> {health?.activeWsClients ?? 1}<br />
+                      <strong>Last Verified Backup:</strong> {health?.lastBackup ? `${health.lastBackup.filename} (${new Date(health.lastBackup.created_at).toLocaleString()})` : "None recorded yet"}
+                    </div>
+                  </div>
+                  <div style={{ background: "#141e33", border: "1px solid #1e293b", borderRadius: 8, padding: 12 }}>
+                    <strong>Configure Central Server URL (Optional override for Desktop App):</strong>
+                    <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
+                      <input
+                        value={serverUrlInput}
+                        onChange={(e) => setServerUrlInput(e.target.value)}
+                        placeholder="e.g. http://192.168.1.100:3000 (blank = default)"
+                        style={{ flex: 1, padding: "7px 10px", background: "#0b1220", color: "#fff", border: "1px solid #303b53", borderRadius: 6 }}
+                      />
+                      <button
+                        type="button"
+                        className="collector-btn-primary"
+                        onClick={() => {
+                          setConfiguredServerUrl(serverUrlInput);
+                          window.location.reload();
+                        }}
+                      >
+                        Apply & Reload
+                      </button>
+                    </div>
+                  </div>
+                  {dbStats && isDesktop() && (
+                    <div style={{ background: "#141e33", border: "1px solid #1e293b", borderRadius: 8, padding: 12 }}>
+                      <strong>Desktop Cache SQLite:</strong> <span style={{ fontSize: 11, color: "#94a3b8" }}>{dbStats.path}</span>
+                      <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                        <button type="button" className="collector-btn-secondary" onClick={handleBackup}><Download size={14} /> Backup Cache</button>
+                        <button type="button" className="collector-btn-secondary" onClick={handleRestore}><Upload size={14} /> Restore Cache</button>
+                      </div>
+                    </div>
+                  )}
+                  <div style={{ display: "flex", gap: 10 }}>
+                    {isDesktop() && (
+                      <button type="button" className="collector-btn-secondary" disabled={isCheckingUpdate || !isOnline} onClick={handleCheckForUpdates}>
+                        <RefreshCw size={14} className={isCheckingUpdate ? "spin" : ""} /> Check Optional Online Update
+                      </button>
+                    )}
+                    <button type="button" className="collector-btn-primary" style={{ marginLeft: "auto" }} onClick={() => setShowSettingsModal(false)}>Close</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+          <UserGuideModal isOpen={showGuideModal} onClose={() => setShowGuideModal(false)} initialToolId={page} />
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function App() {
+  const [user, setUser] = useState<any>(null);
+  const [checked, setChecked] = useState(false);
+
+  const checkSession = () => {
+    call("/api/auth/me")
+      .then((d) => setUser(d.user))
+      .catch(() => setUser(null))
+      .finally(() => setChecked(true));
+  };
+
+  React.useEffect(() => {
+    checkSession();
+  }, []);
+
+  if (!checked) {
+    return (
+      <div className="auth-screen">
+        <div className="auth-card" style={{ textAlign: "center" }}>
+          <LoaderCircle size={28} className="spin" />
+          <p>Connecting to LoveneetSuite Central Server…</p>
         </div>
       </div>
-    </div>
-  </div>
-)}
-<UserGuideModal isOpen={showGuideModal} onClose={()=>setShowGuideModal(false)} initialToolId={page}/>
-</div></main></div>
+    );
+  }
+  if (!user) return <LoginScreen onLogin={(u) => setUser(u)} />;
+  if (user.must_change_password) return <PasswordChangeRequired user={user} onComplete={(u) => setUser(u)} />;
+  return (
+    <WorkspaceApp
+      user={user}
+      onLogout={async () => {
+        try { await call("/api/auth/logout", "POST", {}); } catch {}
+        setUser(null);
+      }}
+      onSessionExpired={() => setUser(null)}
+    />
+  );
 }
-createRoot(document.getElementById("root")).render(<App/>);
 
-
-const apiBase = (typeof window !== "undefined" && window.location.protocol === "file:") ? "http://127.0.0.1:8000" : "";
-
-function App(){
- const [user,setUser]=useState<any>(null);const [checking,setChecking]=useState(true);
- React.useEffect(()=>{fetch(`${apiBase}/api/auth/me`,{credentials:"include"}).then(r=>r.ok?r.json():null).then(d=>{if(d?.csrf_token)setCsrfToken(d.csrf_token);setUser(d?.user||null);}).catch(()=>setUser(null)).finally(()=>setChecking(false));},[]);
- if(checking)return <div className="auth-screen"><div className="auth-brand"><div className="auth-logo">L.</div><div><b>LOVENEET SUITE</b><small>VERIFYING SECURE SESSION</small></div></div></div>;
- if(!user)return <LoginScreen onLogin={setUser}/>;
- if(user.must_change_password)return <PasswordChangeRequired user={user} onComplete={setUser}/>;
- return <WorkspaceApp user={user} onLogout={async()=>{const csrf = getCsrfToken(); await fetch(`${apiBase}/api/auth/logout`,{method:"POST",credentials:"include",headers:csrf?{"X-CSRF-Token":csrf}:{}}).catch(()=>{});setUser(null);}}/>;
-}
+createRoot(document.getElementById("root")!).render(<App />);

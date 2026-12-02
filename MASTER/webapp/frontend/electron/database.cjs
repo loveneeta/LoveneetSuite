@@ -149,6 +149,24 @@ class LocalDatabase {
             synced_at TEXT
           );
         `
+      },
+      {
+        version: 2,
+        name: "image_extractor_history",
+        sql: `
+          CREATE TABLE IF NOT EXISTS image_extraction_history (
+            id TEXT PRIMARY KEY,
+            session_id TEXT NOT NULL,
+            source_files_json TEXT NOT NULL,
+            destination_folder TEXT,
+            total_files INTEGER DEFAULT 0,
+            total_detected INTEGER DEFAULT 0,
+            total_extracted INTEGER DEFAULT 0,
+            duplicates_skipped INTEGER DEFAULT 0,
+            errors_count INTEGER DEFAULT 0,
+            created_at TEXT NOT NULL
+          );
+        `
       }
     ];
 

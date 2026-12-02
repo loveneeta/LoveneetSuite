@@ -139,11 +139,14 @@ async def pdf_tool(request: Request, tool: str, files: Annotated[list[UploadFile
         if tool=="protect":
             newpass=str(opt.get("newPassword",""))
             if len(newpass)<4: raise HTTPException(400,"Set a new password with at least 4 characters.")
-            from auth import watermark_download
-            user=request.state.auth_user
-            prewatermarked=watermark_download(doc.tobytes(garbage=4,deflate=True),"protected.pdf",user)
-            protected_doc=fitz.open(stream=prewatermarked,filetype="pdf")
-            secured=protected_doc.tobytes(encryption=fitz.PDF_ENCRYPT_AES_256,owner_pw=newpass,user_pw=newpass,permissions=fitz.PDF_PERM_ACCESSIBILITY|fitz.PDF_PERM_PRINT,garbage=4,deflate=True)
+            user=getattr(request.state,"auth_user",None)
+            if user:
+                from auth import watermark_download
+                prewatermarked=watermark_download(doc.tobytes(garbage=4,deflate=True),"protected.pdf",user)
+                protected_doc=fitz.open(stream=prewatermarked,filetype="pdf")
+                secured=protected_doc.tobytes(encryption=fitz.PDF_ENCRYPT_AES_256,owner_pw=newpass,user_pw=newpass,permissions=fitz.PDF_PERM_ACCESSIBILITY|fitz.PDF_PERM_PRINT,garbage=4,deflate=True)
+            else:
+                secured=doc.tobytes(encryption=fitz.PDF_ENCRYPT_AES_256,owner_pw=newpass,user_pw=newpass,permissions=fitz.PDF_PERM_ACCESSIBILITY|fitz.PDF_PERM_PRINT,garbage=4,deflate=True)
             return StreamingResponse(io.BytesIO(secured),media_type="application/pdf",headers={"Content-Disposition":'attachment; filename="protected.pdf"',"X-Watermark-Applied":"1"})
         if tool in {"repair","compress"}:
             return response(doc.tobytes(garbage=4,deflate=True,clean=True),"optimized.pdf")

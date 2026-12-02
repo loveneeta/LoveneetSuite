@@ -50,6 +50,60 @@ export interface ToolUserGuide {
 }
 
 export const USER_GUIDES: Record<string, ToolUserGuide> = {
+  "image-extractor": {
+    id: "image-extractor",
+    title: "Image Extractor Pro",
+    badge: "Original Media Engine",
+    tagline: "Extract highest-quality original embedded images directly from Excel catalogues and PowerPoint decks.",
+    overview: {
+      description: "Image Extractor Pro reads internal OOXML ZIP media packages and legacy OLE2 Office streams directly to extract uncompressed, unresized original product photographs, icons, and illustrations with full transparency, color profile, and resolution preservation.",
+      benefits: [
+        "100% original embedded image quality — never uses rendered slide/sheet screenshots.",
+        "Extracts from grouped shapes, multi-cell anchors, VML drawings, and cropped PowerPoint pictures while keeping original uncropped bytes.",
+        "Automatic SHA-256 duplicate detection and quality classification (High / Medium / Low Resolution).",
+        "Smart filename templates and automatic folder tree organization into Excel / PowerPoint / Source / Sheet or Slide.",
+        "Exports detailed extraction reports in both XLSX and CSV formats."
+      ],
+      useCases: [
+        "Extracting 500+ original product photos from vendor Excel catalogues.",
+        "Recovering original full-res photography from PowerPoint buyer presentations.",
+        "Filtering out small logos and exact duplicates across large multi-document batches."
+      ]
+    },
+    beforeYouStart: {
+      requiredInputs: ["One or more Excel (.xlsx, .xlsm, .xltx, .xltm, .xls) or PowerPoint (.pptx, .pptm, .ppt) files."],
+      supportedFormats: ["Excel: .xlsx, .xlsm, .xltx, .xltm, .xls", "PowerPoint: .pptx, .pptm, .ppt"],
+      requiredStructure: ["Any standard Excel workbook or PowerPoint presentation containing embedded media."],
+      limitations: ["Linked external web URLs are skipped; only embedded images are extracted."]
+    },
+    stepByStep: [
+      { stepNumber: 1, title: "Select Files or Folder", instruction: "Drag & drop Excel/PowerPoint files, pick individual files, or select an entire folder for batch extraction." },
+      { stepNumber: 2, title: "Detect & Analyze Images", instruction: "Click 'Detect & Analyze Images'. A background worker inspects internal media packages and builds thumbnails and pixel-dimension reports." },
+      { stepNumber: 3, title: "Preview & Filter", instruction: "Switch to Preview Gallery to inspect full-resolution photos, filter by format/quality/source, and select specific items." },
+      { stepNumber: 4, title: "Choose Destination & Extract", instruction: "Select your local or network UNC destination folder (or export as ZIP) and click 'Extract Images'." }
+    ],
+    controlsReference: [
+      { name: "Detect & Analyze Images", type: "Button", purpose: "Scans uploaded or local Office files without modifying originals.", whenToUse: "After adding source documents." },
+      { name: "Browse Destination", type: "Button", purpose: "Opens native folder picker (or browser folder handle).", whenToUse: "To choose where extracted images are saved." },
+      { name: "Filename Template", type: "Input", purpose: "Defines smart output names using tokens like {source}, {sheet_or_slide}, {seq}, {product_code}.", whenToUse: "Before running extraction." },
+      { name: "Export XLSX / CSV Report", type: "Button", purpose: "Downloads complete audit report of extracted, skipped, and duplicate items.", whenToUse: "After inspection or extraction." }
+    ],
+    examples: {
+      inputExample: "Catalogue_April.xlsx (3 sheets, 120 photos)\nPresentation_2026.pptx (24 slides, 60 photos)",
+      outputExample: "Extracted Images/Excel/Catalogue_April/Sheet_1/Catalogue_April_Sheet1_IMG001.jpg\nExtracted Images/PowerPoint/Presentation_2026/Slide_5/Presentation_2026_Slide05_IMG001.png",
+      explanation: "Each embedded image is saved byte-for-byte with smart sequential naming and full XLSX audit report."
+    },
+    troubleshooting: [
+      { issue: "Some PowerPoint logos appear in the gallery", cause: "Logos on slide layouts or masters are detected separately.", solution: "Uncheck 'Include PowerPoint slide layout & master images' in Settings." },
+      { issue: "Existing file was renamed with _1", cause: "Safe collision prevention is active by default so existing files are never overwritten.", solution: "Keep safe mode enabled or explicitly enable Overwrite in Settings." }
+    ],
+    offlineAndRequirements: {
+      worksOffline: true,
+      localProcessing: true,
+      internetDetails: "Runs completely on your local Loveneet Suite server and Windows Desktop application."
+    }
+  },
+
   collector: {
     id: "collector",
     title: "File Collector & Bulk Image Compressor",

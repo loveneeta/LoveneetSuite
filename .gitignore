@@ -49,10 +49,12 @@ Desktop.ini
 .env
 .env.*
 !.env.example
+.session-secret
 *.tmp
 *.db
 *.db-wal
 *.db-shm
 **/backend/data/
+LoveneetSuite_Data/
 
 audit/*.pptx

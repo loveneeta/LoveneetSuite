@@ -5,6 +5,7 @@ import {
   Search, 
   FolderSync, 
   Images, 
+  ImageDown,
   FolderTree, 
   Presentation, 
   FileSpreadsheet, 
@@ -26,6 +27,7 @@ interface UserGuideModalProps {
 
 const TOOL_ICONS: Record<string, React.FC<any>> = {
   dashboard: LayoutDashboard,
+  "image-extractor": ImageDown,
   collector: FolderSync,
   convert: Images,
   organize: FolderTree,

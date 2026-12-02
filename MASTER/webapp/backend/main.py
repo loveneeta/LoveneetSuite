@@ -35,9 +35,6 @@ if env_origins:
 
 EXTS = {".png",".jpg",".jpeg",".webp",".bmp",".tif",".tiff",".pdf"}
 
-@app.get("/api/health")
-def health(): return {"ok": True, "service": "Loveneet Suite"}
-
 def safe_name(name): return re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", Path(name).name).strip(" .") or "file"
 
 def zip_folder(folder, filename):
@@ -1492,14 +1489,76 @@ async def collector_open_folder(payload: dict):
 from pdf_tools import router as pdf_tools_router
 app.include_router(pdf_tools_router)
 
+# Image Extractor Pro router
+from image_extractor_routes import router as image_extractor_router
+app.include_router(image_extractor_router)
 
-# Multi-tenant authentication, authorization and compulsory output watermarking
-from auth import router as auth_router, output_router as output_watermark_router, init_db as init_auth_db, AuthMiddleware, WatermarkMiddleware
-app.include_router(auth_router)
-app.include_router(output_watermark_router)
-app.add_middleware(WatermarkMiddleware)
-app.add_middleware(AuthMiddleware)
-# Keep CORS outermost so credentialed 401/403 responses also carry CORS headers.
+# Offline LAN Auth, File Storage, Backups & Real-Time Sync routers
+import auth as auth_module
+from storage_service import ensure_storage_layout, router as storage_router
+from backup_service import router as backup_router, start_daily_backup_scheduler, stop_daily_backup_scheduler
+from lan_sync import detect_lan_ip, router as lan_sync_router
+from db import check_db_health
+
+app.include_router(auth_module.router)
+app.include_router(auth_module.output_router)
+app.include_router(storage_router)
+app.include_router(backup_router)
+app.include_router(lan_sync_router)
+
+
+@app.on_event("startup")
+def on_startup():
+    import logging
+    data_root = ensure_storage_layout()
+    log_path = data_root / "Logs" / "server.log"
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(message)s",
+        handlers=[logging.FileHandler(log_path, encoding="utf-8"), logging.StreamHandler()],
+    )
+    auth_module.init_db()
+    start_daily_backup_scheduler()
+    db_info = check_db_health()
+    port = int(os.getenv("LOVENEET_PORT", "3000") or "3000")
+    lan_ip = detect_lan_ip()
+    logging.info("LoveneetSuite Offline LAN Server started | DB=%s (%s) | Local=http://localhost:%s | LAN=http://%s:%s | DataDir=%s",
+                 db_info["backend"], "OK" if db_info["connected"] else "DOWN", port, lan_ip, port, data_root)
+
+
+@app.on_event("shutdown")
+def on_shutdown():
+    stop_daily_backup_scheduler()
+
+
+# Serve built offline React frontend directly from the central server on LAN
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+_FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+if (_FRONTEND_DIST / "index.html").is_file():
+    if (_FRONTEND_DIST / "assets").is_dir():
+        app.mount("/assets", StaticFiles(directory=str(_FRONTEND_DIST / "assets")), name="frontend-assets")
+    if (_FRONTEND_DIST / "tesseract").is_dir():
+        app.mount("/tesseract", StaticFiles(directory=str(_FRONTEND_DIST / "tesseract")), name="frontend-tesseract")
+
+    @app.get("/{full_path:path}")
+    async def serve_spa(full_path: str):
+        if full_path.startswith(("api/", "ws/")):
+            raise HTTPException(404, "Endpoint not found.")
+        candidate = (_FRONTEND_DIST / full_path).resolve()
+        dist_resolved = _FRONTEND_DIST.resolve()
+        if full_path and str(candidate).startswith(str(dist_resolved) + os.sep) and candidate.is_file():
+            return FileResponse(candidate)
+        return FileResponse(
+            _FRONTEND_DIST / "index.html",
+            headers={"Cache-Control": "no-store, no-cache, must-revalidate", "Pragma": "no-cache"},
+        )
+
+
+# Security middleware stack (outermost first: CORS -> Auth -> Watermark -> Router)
+app.add_middleware(auth_module.WatermarkMiddleware)
+app.add_middleware(auth_module.AuthMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
@@ -1508,7 +1567,3 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-@app.on_event("startup")
-def initialize_auth_database():
-    init_auth_db()

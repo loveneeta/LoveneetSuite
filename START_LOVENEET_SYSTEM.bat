@@ -1,72 +1,112 @@
 @echo off
-title Loveneet Business System - Server Console
+setlocal EnableDelayedExpansion
+title LoveneetSuite - Central LAN Server Console
 color 0B
-cd /d "D:\LOVENEET_BUSINESS_SYSTEM"
 
-echo ===============================================================================
-echo            STARTING LOVENEET BUSINESS SYSTEM (ERP) ^& DATABASE
-echo ===============================================================================
-echo.
+set "ROOT_DIR=%~dp0"
+if "%ROOT_DIR:~-1%"=="\" set "ROOT_DIR=%ROOT_DIR:~0,-1%"
+set "BACKEND_DIR=%ROOT_DIR%\MASTER\webapp\backend"
+set "ENV_FILE=%BACKEND_DIR%\.env"
 
-:: 1. Check & Start PostgreSQL on port 5433
-echo [1/3] Checking PostgreSQL Database (Port 5433)...
-"C:\Program Files\PostgreSQL\18\bin\pg_isready.exe" -p 5433 -h 127.0.0.1 >nul 2>&1
-if %ERRORLEVEL% equ 0 (
-    echo       [OK] Database is already running on port 5433.
-) else (
-    echo       Starting PostgreSQL cluster at D:\LOVENEET_BUSINESS_SYSTEM\DATABASE...
-    "C:\Program Files\PostgreSQL\18\bin\pg_ctl.exe" start -D "D:\LOVENEET_BUSINESS_SYSTEM\DATABASE" -l "D:\LOVENEET_BUSINESS_SYSTEM\CONFIG\postgres.log" >nul 2>&1
-    ping 127.0.0.1 -n 3 >nul
-    "C:\Program Files\PostgreSQL\18\bin\pg_isready.exe" -p 5433 -h 127.0.0.1 >nul 2>&1
-    if %ERRORLEVEL% equ 0 (
-        echo       [OK] Database started successfully!
-    ) else (
-        echo       [OK] Database initialization in progress...
+:: Configurable defaults (overridden cleanly by MASTER\webapp\backend\.env)
+set "LOVENEET_PORT=3000"
+set "LOVENEET_PG_PORT=5434"
+set "LOVENEET_PG_BIN=C:\Program Files\PostgreSQL\18\bin"
+set "LOVENEET_DATA_DIR=%ROOT_DIR%\LoveneetSuite_Data"
+
+if exist "%ENV_FILE%" (
+    for /f "usebackq tokens=1,* delims==" %%A in ("%ENV_FILE%") do (
+        set "K=%%~A"
+        if not "!K!"=="" if not "!K:~0,1!"=="#" (
+            if /i "!K!"=="LOVENEET_PORT" set "LOVENEET_PORT=%%~B"
+            if /i "!K!"=="LOVENEET_PG_PORT" set "LOVENEET_PG_PORT=%%~B"
+            if /i "!K!"=="LOVENEET_PG_BIN" set "LOVENEET_PG_BIN=%%~B"
+            if /i "!K!"=="LOVENEET_DATA_DIR" set "LOVENEET_DATA_DIR=%%~B"
+        )
     )
 )
+
+set "PG_DATA=%LOVENEET_DATA_DIR%\Database"
+set "LOG_DIR=%LOVENEET_DATA_DIR%\Logs"
+if not exist "%PG_DATA%" mkdir "%PG_DATA%"
+if not exist "%LOG_DIR%" mkdir "%LOG_DIR%"
+
+echo ===============================================================================
+echo            LOVENEETSUITE - OFFLINE CENTRAL LAN SERVER STARTUP
+echo ===============================================================================
 echo.
 
-:: 2. Detect Local Network IP for LAN Access
-echo [2/3] Detecting Local Network IP for Office Access...
-set LOCAL_IP=192.168.1.63
-for /f "tokens=4" %%a in ('route print ^| findstr 0.0.0.0.*0.0.0.0') do (
-    set LOCAL_IP=%%a
-    goto :found_ip
+:: [1/4] Initialize & Start PostgreSQL Cluster
+echo [1/4] Checking Local PostgreSQL Database (Port %LOVENEET_PG_PORT%)...
+if not exist "%PG_DATA%\PG_VERSION" (
+    echo       Initializing fresh database cluster in %PG_DATA%...
+    "%LOVENEET_PG_BIN%\initdb.exe" -D "%PG_DATA%" -U postgres -A trust -E UTF8 --locale=C >> "%LOG_DIR%\postgres_init.log" 2>&1
+    echo port = %LOVENEET_PG_PORT%>> "%PG_DATA%\postgresql.conf"
+    echo listen_addresses = '127.0.0.1'>> "%PG_DATA%\postgresql.conf"
+    echo max_connections = 100>> "%PG_DATA%\postgresql.conf"
 )
-:found_ip
-echo       [OK] Local IP Address: %LOCAL_IP%
+
+"%LOVENEET_PG_BIN%\pg_isready.exe" -h 127.0.0.1 -p %LOVENEET_PG_PORT% >nul 2>&1
+if %ERRORLEVEL% equ 0 (
+    echo       [OK] PostgreSQL is already running on port %LOVENEET_PG_PORT%.
+) else (
+    echo       Starting PostgreSQL cluster...
+    "%LOVENEET_PG_BIN%\pg_ctl.exe" start -D "%PG_DATA%" -l "%LOG_DIR%\postgres.log" -w >nul 2>&1
+    "%LOVENEET_PG_BIN%\pg_isready.exe" -h 127.0.0.1 -p %LOVENEET_PG_PORT% >nul 2>&1
+    if %ERRORLEVEL% equ 0 (
+        echo       [OK] PostgreSQL started on 127.0.0.1:%LOVENEET_PG_PORT%.
+    ) else (
+        echo       [ERROR] Failed to start PostgreSQL. Check %LOG_DIR%\postgres.log
+        pause
+        exit /b 1
+    )
+)
+
+"%LOVENEET_PG_BIN%\psql.exe" -h 127.0.0.1 -p %LOVENEET_PG_PORT% -U postgres -d postgres -tc "SELECT 1 FROM pg_database WHERE datname='loveneetsuite'" | findstr /C:"1" >nul
+if %ERRORLEVEL% neq 0 (
+    "%LOVENEET_PG_BIN%\createdb.exe" -h 127.0.0.1 -p %LOVENEET_PG_PORT% -U postgres loveneetsuite
+)
+
+:: [2/4] Run Database Migrations & Verification
+echo [2/4] Verifying Schema Migrations...
+pushd "%BACKEND_DIR%"
+".\.venv\Scripts\python.exe" -c "from migrations import run_migrations; print('Migrations synced:', run_migrations())"
+if %ERRORLEVEL% neq 0 (
+    echo       [ERROR] Database migration check failed.
+    popd
+    pause
+    exit /b 1
+)
+popd
+
+:: [3/4] Detect Current Office LAN IP dynamically
+echo [3/4] Detecting LAN IPv4 Address...
+set "LAN_IP=127.0.0.1"
+for /f "usebackq delims=" %%I in (`powershell -NoProfile -Command "$ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notmatch '^(127\.|169\.254\.)' -and $_.InterfaceOperationalStatus -eq 'Up' } | Select-Object -First 1 -ExpandProperty IPAddress); if (-not $ip) { $ip = '127.0.0.1' }; Write-Output $ip"`) do set "LAN_IP=%%I"
+echo       [OK] LAN Access URL: http://%LAN_IP%:%LOVENEET_PORT%
 echo.
 
-:: 3. Launch Default Browser to Localhost
-echo [3/3] Opening Loveneet Business System in your browser...
-start "" "http://localhost:8080"
+:: [4/4] Start FastAPI + Static Frontend Server (Auto-Restart Watchdog)
+echo [4/4] Starting Central LAN Web ^& API Server on Port %LOVENEET_PORT%...
+echo ===============================================================================
+echo   Local Server Browser:     http://localhost:%LOVENEET_PORT%
+echo   Office Client Browsers:   http://%LAN_IP%:%LOVENEET_PORT%
+echo   Storage Root:             %LOVENEET_DATA_DIR%
 echo.
+echo   * Works 100%% offline without internet.
+echo   * Keep this window open while office workstations are connected.
+echo   * To stop cleanly, run STOP_LOVENEET_SYSTEM.bat or press Ctrl+C.
+echo ===============================================================================
 
-echo ===============================================================================
-echo                 LOVENEET BUSINESS SYSTEM IS NOW ONLINE!
-echo ===============================================================================
-echo   Local PC Access:          http://localhost:8080
-echo   Any PC on Office Wi-Fi:   http://%LOCAL_IP%:8080
-echo.
-echo   TO ACCESS FROM ANY OTHER COMPUTER / LAPTOP / PHONE:
-echo   1. Make sure the device is connected to the same Wi-Fi / LAN network.
-echo   2. Open Chrome, Edge, or Safari and go to:
-echo      http://%LOCAL_IP%:8080
-echo.
-echo   OR on any PC open the network shortcut:
-echo   \\server2012\Design Team Location 2\LOVENEET\Open_Loveneet_ERP.url
-echo ===============================================================================
-echo   * Keep this CMD window open while using the application.
-echo   * Press Ctrl+C in this window to stop the server cleanly.
-echo ===============================================================================
-echo.
+start "" "http://localhost:%LOVENEET_PORT%"
 
-cd /d "D:\LOVENEET_BUSINESS_SYSTEM\APPLICATION\server"
-node dist/index.js
-
-:: Safe shutdown if node terminates
-echo.
-echo Stopping Database cluster...
-"C:\Program Files\PostgreSQL\18\bin\pg_ctl.exe" stop -D "D:\LOVENEET_BUSINESS_SYSTEM\DATABASE" -m fast >nul 2>&1
-echo Loveneet Business System stopped cleanly.
-pause
+:SERVER_LOOP
+pushd "%BACKEND_DIR%"
+".\.venv\Scripts\python.exe" -m uvicorn main:app --host 0.0.0.0 --port %LOVENEET_PORT% --log-level info
+set "EXIT_CODE=%ERRORLEVEL%"
+popd
+echo [%date% %time%] Server exited with code %EXIT_CODE%. Restarting in 3 seconds... >> "%LOG_DIR%\server_watchdog.log"
+if "%EXIT_CODE%"=="0" goto :EOF
+echo Server exited unexpectedly (code %EXIT_CODE%). Restarting in 3s...
+timeout /t 3 /nobreak >nul
+goto :SERVER_LOOP

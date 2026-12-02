@@ -27,9 +27,12 @@ declare global {
       fs: {
         openPath: (folderPath: string) => Promise<{ success: boolean; error?: string }>;
         exists: (targetPath: string) => Promise<boolean>;
+        mkdir?: (folderPath: string) => Promise<{ success: boolean; path?: string; error?: string }>;
+        scanOfficeFiles?: (folderPath: string, includeSubfolders?: boolean) => Promise<{ success: boolean; files: Array<{ fullPath: string; name: string; size: number; ext: string }>; error?: string }>;
         writeFile?: (targetPath: string, bufferBase64: string) => Promise<{ success: boolean; size?: number; path?: string; sha256?: string; error?: string }>;
         readFile?: (targetPath: string) => Promise<{ success: boolean; size?: number; sha256?: string; dataBase64?: string; error?: string }>;
         showItemInFolder?: (fullPath: string) => Promise<boolean>;
+        getPathForFile?: (file: File) => string;
       };
       db: {
         query: (sql: string, params?: any[]) => Promise<any[]>;
@@ -55,6 +58,17 @@ declare global {
         downloadUpdate: () => Promise<{ success: boolean; error?: string }>;
         quitAndInstall: () => Promise<void>;
         onStatusChange: (callback: (status: UpdateStatus) => void) => () => void;
+      };
+      imageExtractor?: {
+        inspect: (files: Array<{ localPath?: string; name?: string; dataBase64?: string }>) => Promise<any>;
+        getJob: (jobId: string) => Promise<any>;
+        cancelJob: (jobId: string) => Promise<{ ok: boolean }>;
+        extract: (sessionId: string, settings: any) => Promise<any>;
+        getMediaDataUrl: (sessionId: string, imageId: string, kind: "thumb" | "original") => Promise<string | null>;
+        buildZip: (sessionId: string) => Promise<{ dataBase64: string }>;
+        buildReport: (sessionId: string, format: "xlsx" | "csv", reportRows?: any[]) => Promise<{ dataBase64: string }>;
+        getHistory: () => Promise<{ history: any[] }>;
+        deleteSession: (sessionId: string) => Promise<{ ok: boolean }>;
       };
     };
   }
@@ -252,9 +266,10 @@ export const storageAdapter = {
 
 // Native File & Dialog Operations
 export const fileAdapter = {
-  async pickFolder(): Promise<string | null> {
+  async pickFolder(title = "Select Folder"): Promise<string | null> {
     if (isDesktop() && window.electronAPI) {
       const res = await window.electronAPI.dialog.showOpenDialog({
+        title,
         properties: ["openDirectory", "createDirectory"]
       });
       if (!res.canceled && res.filePaths.length > 0) {
@@ -263,6 +278,26 @@ export const fileAdapter = {
       return null;
     }
     return null;
+  },
+
+  async pickDirectory(title = "Select Folder"): Promise<string | null> {
+    return this.pickFolder(title);
+  },
+
+  async pickFiles(options?: { title?: string; filters?: Array<{ name: string; extensions: string[] }>; multi?: boolean }): Promise<string[]> {
+    if (isDesktop() && window.electronAPI) {
+      const props: string[] = ["openFile"];
+      if (options?.multi !== false) props.push("multiSelections");
+      const res = await window.electronAPI.dialog.showOpenDialog({
+        title: options?.title || "Select Files",
+        filters: options?.filters,
+        properties: props
+      });
+      if (!res.canceled && res.filePaths.length > 0) {
+        return res.filePaths;
+      }
+    }
+    return [];
   },
 
   async openFolder(folderPath: string): Promise<boolean> {

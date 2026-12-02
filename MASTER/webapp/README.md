@@ -1,6 +1,12 @@
 # Loveneet Suite — Web Edition
 
-Loveneet Suite includes Image Converter, Image Organizer, PowerPoint Exporter, **Excel to Catalogue PPT**, and the integrated **PO PDF to Excel** module.
+Loveneet Suite includes **Image Extractor Pro**, Image Converter, Image Organizer, PowerPoint Exporter, **Excel to Catalogue PPT**, and the integrated **PO PDF to Excel** module.
+
+## Image Extractor Pro
+- Extract original, uncompressed, unresized embedded images directly from Excel (`.xlsx`, `.xlsm`, `.xltx`, `.xltm`, `.xls`) and PowerPoint (`.pptx`, `.pptm`, `.ppt`) files.
+- Reads internal OOXML ZIP media packages (`xl/media/*`, `ppt/media/*`, drawings, VML, grouped shapes, cropped pictures, slide layouts & masters) and legacy OLE2 OfficeArt BLIP streams directly — never relies on slide/sheet screenshots.
+- Analyzes pixel dimensions, resolution classification (`High`, `Medium`, `Low`), aspect ratio, color mode, transparency, ICC profiles, and SHA-256 duplicates.
+- Supports single/multi-file upload, batch folder scanning, smart naming templates (`{source}_{sheet_or_slide}_{seq}`), organized output subfolder trees, background job progress/cancellation, and XLSX/CSV extraction reports.
 
 
 ## Excel to Catalogue PPT

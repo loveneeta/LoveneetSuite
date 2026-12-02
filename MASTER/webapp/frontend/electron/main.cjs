@@ -9,9 +9,11 @@ const fs = require("fs");
 const crypto = require("crypto");
 const { autoUpdater } = require("electron-updater");
 const LocalDatabase = require("./database.cjs");
+const { NativeImageExtractorService } = require("./imageExtractor.cjs");
 
 let mainWindow = null;
 let dbInstance = null;
+const imageExtractorService = new NativeImageExtractorService({ nativeImage });
 
 // Configure autoUpdater
 autoUpdater.autoDownload = false; // User controls download via UI
@@ -104,6 +106,7 @@ async function createWindow() {
   const userDataPath = app.getPath("userData");
   dbInstance = new LocalDatabase(userDataPath);
   await dbInstance.init();
+  imageExtractorService.setDb(dbInstance);
 
   mainWindow = new BrowserWindow({
     width: 1300,
@@ -142,9 +145,9 @@ async function createWindow() {
     mainWindow = null;
   });
 
-  // Background check for desktop updates (6s after window launch, only if packaged)
+  // Background check for desktop updates only when explicitly opted-in (offline-safe default)
   setTimeout(() => {
-    if (app.isPackaged) {
+    if (app.isPackaged && process.env.LOVENEET_ONLINE_UPDATES === "true") {
       autoUpdater.checkForUpdates().catch((err) => {
         console.warn("Background update check skipped:", err?.message || err);
       });
@@ -161,7 +164,12 @@ app.whenReady().then(async () => {
   });
 });
 
+app.on("before-quit", () => {
+  try { imageExtractorService.cleanupAll(); } catch (_) {}
+});
+
 app.on("window-all-closed", () => {
+  try { imageExtractorService.cleanupAll(); } catch (_) {}
   if (process.platform !== "darwin") {
     app.quit();
   }
@@ -236,6 +244,46 @@ function setupIpcHandlers() {
   ipcMain.handle("fs:exists", (event, targetPath) => {
     if (!targetPath) return false;
     return fs.existsSync(targetPath);
+  });
+
+  ipcMain.handle("fs:mkdir", async (event, folderPath) => {
+    if (!folderPath) return { success: false, error: "Empty folder path" };
+    try {
+      await fs.promises.mkdir(folderPath, { recursive: true });
+      return { success: true, path: folderPath };
+    } catch (e) {
+      return { success: false, error: e.message };
+    }
+  });
+
+  ipcMain.handle("fs:scanOfficeFiles", async (event, { folderPath, includeSubfolders = true } = {}) => {
+    if (!folderPath || !fs.existsSync(folderPath)) {
+      return { success: false, error: `Folder not found: ${folderPath}`, files: [] };
+    }
+    const officeExts = new Set([".xlsx", ".xlsm", ".xltx", ".xltm", ".xls", ".pptx", ".pptm", ".ppt"]);
+    const found = [];
+    async function walk(dir) {
+      const entries = await fs.promises.readdir(dir, { withFileTypes: true });
+      for (const entry of entries) {
+        if (entry.name.startsWith(".") || entry.name.startsWith("~$")) continue;
+        const full = path.join(dir, entry.name);
+        if (entry.isFile()) {
+          const ext = path.extname(entry.name).toLowerCase();
+          if (officeExts.has(ext)) {
+            const st = await fs.promises.stat(full);
+            found.push({ fullPath: full, name: entry.name, size: st.size, ext });
+          }
+        } else if (entry.isDirectory() && includeSubfolders) {
+          await walk(full);
+        }
+      }
+    }
+    try {
+      await walk(folderPath);
+      return { success: true, files: found };
+    } catch (e) {
+      return { success: false, error: e.message, files: [] };
+    }
   });
 
   // Persistent SQLite Database Handlers
@@ -744,5 +792,44 @@ async function compressImageNative(srcPath, destPath, compressionOptions = {}) {
 
   ipcMain.handle("updater:quitAndInstall", () => {
     autoUpdater.quitAndInstall(false, true);
+  });
+
+  // Native Image Extractor Pro IPC Handlers (100% offline in Desktop app)
+  ipcMain.handle("imageExtractor:inspect", (_event, files) => {
+    return imageExtractorService.startInspectJob(files || []);
+  });
+
+  ipcMain.handle("imageExtractor:getJob", (_event, jobId) => {
+    return imageExtractorService.getJob(jobId);
+  });
+
+  ipcMain.handle("imageExtractor:cancelJob", (_event, jobId) => {
+    return { ok: imageExtractorService.cancelJob(jobId) };
+  });
+
+  ipcMain.handle("imageExtractor:extract", (_event, { sessionId, settings }) => {
+    return imageExtractorService.startExtractionJob(sessionId, settings || {});
+  });
+
+  ipcMain.handle("imageExtractor:getMediaDataUrl", async (_event, { sessionId, imageId, kind }) => {
+    return await imageExtractorService.getMediaDataUrl(sessionId, imageId, kind || "thumb");
+  });
+
+  ipcMain.handle("imageExtractor:buildZip", async (_event, sessionId) => {
+    const dataBase64 = await imageExtractorService.readZipBase64(sessionId);
+    return { dataBase64 };
+  });
+
+  ipcMain.handle("imageExtractor:buildReport", async (_event, { sessionId, format, reportRows }) => {
+    const dataBase64 = await imageExtractorService.buildReportBase64(sessionId, format || "xlsx", reportRows);
+    return { dataBase64 };
+  });
+
+  ipcMain.handle("imageExtractor:getHistory", () => {
+    return { history: imageExtractorService.getHistory() };
+  });
+
+  ipcMain.handle("imageExtractor:deleteSession", (_event, sessionId) => {
+    return { ok: imageExtractorService.cleanupSession(sessionId) };
   });
 }
